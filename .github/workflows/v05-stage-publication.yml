@@ -1,0 +1,36 @@
+name: V0.5 - Stage public preview
+on:
+  push:
+    branches: [v05-world-engine]
+    paths: ['.github/workflows/v05-stage-publication.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: v05-static-preview
+          run-id: 49783535313
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/v05-build
+      - name: Stage tested build without replacing existing game
+        run: |
+          test -s "$RUNNER_TEMP/v05-build/metropolis-preview.html"
+          test -s "$RUNNER_TEMP/v05-build/LICENSE-swingverse.txt"
+          git switch -c publish-v05-heroic
+          mkdir -p preview-v05
+          cp -a "$RUNNER_TEMP/v05-build/." preview-v05/
+          cp preview-v05/metropolis-preview.html preview-v05/index.html
+          git add preview-v05
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish validated V0.5 daylight art preview alongside V0.4"
+          git push origin HEAD:refs/heads/publish-v05-heroic

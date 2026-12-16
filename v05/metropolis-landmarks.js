@@ -27,40 +27,22 @@ function lettering(b,word,width,cy,z){
 }
 // A custom Art Deco crown, following the provided architectural reference.
 function dailyCrown(b,w){
- const brass={color:0xc9a64a,kind:'light',glow:.48};
- const bronze={color:0x80622c,kind:'light',glow:.22};
- const limestone={color:0xe9dfca,kind:'stone'};
- const jade={color:0x30867c,kind:'light',glow:.34};
- const ocean={color:0x4b9385,kind:'light',glow:.32};
- const land={color:0xc7ab61,kind:'light',glow:.42};
- const h=Math.max(46,w*1.35),r=Math.max(23,w*.72),cy=h+8+r;
- // The upper floors step inward; the old skyscraper remains the foundation.
- b.box(0,2,0,w,4,w,limestone);
- for(const [a,z,scale] of [[4,h*.44,.94],[h*.44,h*.73,.76],[h*.73,h*.88,.55]]){
-   b.box(0,(a+z)*.5,0,w*scale,z-a,w*scale,limestone);
-   b.box(0,z,0,w*(scale+.04),1,w*(scale+.04),brass);
-   for(let j=0;j<4;j++){
-     b.push(0,0,0,j*Math.PI*.5);
-     for(const k of [-.40,-.24,.24,.40])b.box(k*w*scale,(a+z)*.5,w*scale*.505,w*.034,z-a+.2,.30,brass);
-     for(const k of [-.31,-.15,.15,.31])b.box(k*w*scale,(a+z)*.5,w*scale*.503,w*.068,(z-a)*.84,.12,dark);
-     b.pop();
-   }
+ // Monumental gold globe sits on a broad, short architectural pedestal.
+ const brass={color:0xe9bf58,kind:'light',glow:.55};
+ const bronze={color:0x9c6929,kind:'light',glow:.18};
+ const limestone={color:0xd9cbb0,kind:'stone'};
+ const ocean={color:0xc3983f,kind:'light',glow:.32};
+ const land={color:0xf2cf76,kind:'light',glow:.50};
+ const h=7,r=19,cy=h+2+r;
+ b.box(0,1.3,0,w,2.6,w,limestone);
+ b.box(0,3.0,0,w*.91,.8,w*.91,brass);
+ b.rod([0,3.4,0],[0,6.1,0],w*.37,limestone,32,w*.31);
+ b.rod([0,6.1,0],[0,8.9,0],w*.31,brass,32,w*.24);
+ for(let j=0;j<12;j++){
+   const a=j*Math.PI/6;
+   b.beam([Math.sin(a)*w*.36,3.5,Math.cos(a)*w*.36],[Math.sin(a)*w*.24,8.6,Math.cos(a)*w*.24],.8,.8,bronze);
  }
- // Green central window, radiating bronze ornament and curved pediment.
- for(let j=0;j<4;j++){
-   b.push(0,0,0,j*Math.PI*.5);
-   const z=w*.479,base=h*.30,ar=Math.min(w*.37,h*.29);
-   b.box(0,h*.36,z,w*.18,h*.61,.34,jade);
-   for(const x of [-.06,.06])b.box(x*w,h*.36,z+.24,w*.025,h*.61,.32,brass);
-   const pts=[];
-   for(let k=0;k<=24;k++){const a=k*Math.PI/24;pts.push([ar*Math.cos(a),base+ar*Math.sin(a),z+.34]);}
-   b.line(pts,Math.max(.18,w*.018),brass,6);
-   for(let k=1;k<12;k++){const a=k*Math.PI/12;b.rod([0,base,z+.33],[ar*Math.cos(a),base+ar*Math.sin(a),z+.33],Math.max(.09,w*.008),bronze,5);}
-   b.pop();
- }
- b.rod([0,h*.88,0],[0,h+5,0],w*.26,brass,32,w*.13);
- b.sphere(0,h+4,0,w*.18,4,w*.18,bronze,24,12);
- b.sphere(0,cy,0,r,r,r,ocean,48,32);
+ b.sphere(0,cy,0,r,r,r,ocean,64,40);
  // Stylized continents: coarse geographic silhouettes projected onto globe.
  const continents=[
  [[-166,65],[-125,73],[-82,56],[-58,47],[-78,23],[-100,17],[-119,31],[-133,52]],
@@ -78,16 +60,16 @@ function dailyCrown(b,w){
  }
  for(const poly of continents){const faces=T.ShapeUtils.triangulateShape(poly.map(p=>new T.Vector2(...p)),[]);for(const [a,c,d] of faces)triangle(poly[a],poly[c],poly[d],4);}
  // Tilted orbital ring and freestanding golden letters, readable from both sides.
- const ringR=r*1.29,tilt=.25,rot=new T.Matrix4().makeRotationZ(tilt);
+ const ringR=r*1.22,tilt=.25,rot=new T.Matrix4().makeRotationZ(tilt);
  b.push(new T.Matrix4().makeTranslation(0,cy,0).multiply(rot));
  const ring=[];for(let j=0;j<=96;j++){const a=j*Math.PI/48;ring.push([ringR*Math.sin(a),-r*.07,ringR*Math.cos(a)]);}
- b.line(ring,r*.025,brass,8);
+ b.line(ring,r*.035,brass,10);
  const word='DAILY PLANET',u=r*.19,letterH=r*.28,step=.174;
  for(const offset of [0,Math.PI]){
    [...word].forEach((ch,j)=>{
      const a=offset+(j-(word.length-1)/2)*step;
      b.push(ringR*Math.sin(a),0,ringR*Math.cos(a),a);
-     for(const [x,y,q,t] of alphabet[ch]||[])b.rod([(x-.5)*u,y*letterH-r*.06,.15],[(q-.5)*u,t*letterH-r*.06,.15],r*.013,brass,6);
+     for(const [x,y,q,t] of alphabet[ch]||[])b.rod([(x-.5)*u,y*letterH-r*.06,.15],[(q-.5)*u,t*letterH-r*.06,.15],r*.026,brass,8);
      b.pop();
    });
  }
@@ -95,15 +77,70 @@ function dailyCrown(b,w){
  return {center:cy,top:cy+r,radius:r,height:h};
 }
 
-// Replace the existing crown of the 418 m Art Deco skyscraper at its actual
-// parcel, before the city is built. No automatic rooftop guess or duplicate.
-export function planetParcel(p,m){
- const w=Math.min(m.w,m.d)*.98;
- const h=Math.max(46,w*1.35),r=Math.max(23,w*.72),cy=h+8+r;
- p.draw(Infinity,b=>{b.push(m.x,m.top,m.z,m.yaw);dailyCrown(b,w);b.pop();});
- p.solid(m.x,m.top+h*.44,m.z,w,h*.88,w,{yaw:m.yaw,roof:false});
- p.solid(m.x,m.top+cy,m.z,r*2,r*2,r*2,{tag:'daily-planet-marker',r,roof:false,camera:false,player:false,grip:false});
- p.solid(m.x,m.top,m.z,w,.1,w,{tag:'daily-planet-host',roof:false,camera:false,player:false,grip:false});
+// Purpose-built Empire State-inspired Art Deco newspaper headquarters.
+// Retains the exact previously assigned downtown lot, but rebuilds the
+// entire structure rather than putting an ornament on a narrow tower.
+export function planetParcel(p){
+ const ivory=0xd4c9b2, pale=0xe0d4bc, shadow=0xa79e8c;
+ const limestone={kind:'stone',color:pale};
+ const trim={kind:'stone',color:0xc4b79e};
+ const brass={kind:'light',color:0xd1ad55,glow:.25};
+ const bronze={kind:'light',color:0x98743b,glow:.16};
+ const green={kind:'glass',color:0x456f69};
+ const dark={kind:'iron',color:0x344953};
+ const tiers=[
+  [-19.25,28,56,54,shadow],
+  [28,106,54,52,ivory],
+  [106,326,48,46,ivory],
+  [326,383,42,40,pale],
+  [383,429,35,33,pale],
+  [429,468,29,27,pale]
+ ];
+ for(const [lo,hi,w,d,col] of tiers){
+  p.mass(28-w/2,27-d/2,28+w/2,27+d/2,hi,'deco',col,{base:lo,cut:Math.min(2.4,w*.08),roof:false,accent:0xb8ab94});
+ }
+ p.draw(Infinity,b=>{
+  b.push(28,0,27);
+  // Cornices and stone piers give the tall shaft the continuous vertical
+  // rhythm of an Art Deco masonry tower, not a glass office block.
+  for(const [lo,hi,w,d] of tiers){
+   b.box(0,hi-.8,0,w+.65,1.6,d+.65,trim);
+   for(let j=0;j<4;j++){
+    const span=j%2?d:w,depth=j%2?w:d;
+    b.push(0,0,0,j*Math.PI*.5);
+    const count=Math.max(3,Math.floor(span/6));
+    for(let i=0;i<count;i++){
+      const x=(i-(count-1)/2)*span/count;
+      b.box(x,(lo+hi)/2,depth*.5+.16,.64,hi-lo-.8,.58,limestone);
+    }
+    if(lo>=383){
+     const center=(lo+hi)*.5,face=depth*.5+.40;
+     b.box(0,center,face,span*.22,(hi-lo)*.76,.42,green);
+     for(const k of [-.12,.12])b.box(k*span,center,face+.3,.52,(hi-lo)*.85,.45,brass);
+     const r=span*.32,base=hi-r-4;
+     const arc=[];for(let i=0;i<=24;i++){const t=i*Math.PI/24;arc.push([Math.cos(t)*r,base+Math.sin(t)*r,face+.55]);}
+     b.line(arc,.34,brass,6);
+     for(let i=1;i<10;i++){const t=i*Math.PI/10;b.rod([0,base,face+.55],[Math.cos(t)*r,base+Math.sin(t)*r,face+.55],.15,bronze,5);}
+    }
+    b.pop();
+   }
+  }
+  // Strong entrance and press headquarters signage on the broad podium.
+  for(let j=0;j<4;j++){
+   b.push(0,0,0,j*Math.PI*.5);
+   const face=(j%2?56:54)*.5+.25;
+   b.box(0,16,face,40,5,.65,dark);
+   lettering(b,'DAILY PLANET',36,16,face+.42);
+   for(const x of [-16,-8,8,16])b.box(x,0,face+.3,1.25,23,1.2,limestone);
+   b.pop();
+  }
+  b.push(0,468,0);dailyCrown(b,25);b.pop();
+  b.pop();
+ });
+ const roof=468,r=19,cy=28;
+ p.solid(28,roof+4.5,27,25,9,25,{roof:false});
+ p.solid(28,roof+cy,27,r*2,r*2,r*2,{tag:'daily-planet-marker',r,roof:false,camera:false,player:false,grip:false});
+ p.solid(28,roof,27,56,.1,54,{tag:'daily-planet-host',roof:false,camera:false,player:false,grip:false});
 }
 // Whole city lot, not a rooftop attachment: full-width rounded glass masses,
 // stacked shoulders, articulated metal exoskeleton and an asymmetric blade crown.
@@ -162,7 +199,7 @@ export function landmarks(ctx){
  const globe=ctx.shapes.find(s=>s.tag==='daily-planet-marker'),host=ctx.shapes.find(s=>s.tag==='daily-planet-host'),luthor=ctx.shapes.find(s=>s.tag==='luthor-marker');
  if(!globe||!host||!luthor)throw Error('Missing fixed city landmarks');
  return [
- {name:'Daily Planet',x:globe.x,y:globe.y,z:globe.z,top:globe.y+globe.h*.5,roofHeight:host.y,globeRadius:globe.w*.5,host:'Downtown 418m Art Deco parcel'},
+ {name:'Daily Planet',x:globe.x,y:globe.y,z:globe.z,top:globe.y+globe.h*.5,roofHeight:host.y,globeRadius:globe.w*.5,width:host.w,host:'Purpose-built Empire State-inspired Art Deco headquarters',globeFinish:'gold'},
  {name:'Luthor Corp',x:luthor.x,y:300,z:luthor.z,top:570,roofHeight:24,width:luthor.w,host:'Downtown 428m parcel rebuilt'}
  ];
 }

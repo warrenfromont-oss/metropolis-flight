@@ -244,8 +244,7 @@ console.log('Shared daylight: expanded river, remote towers, both banks, and hig
 
 await edit('src/world/downtown/plan.js',s=>{
  s="import {planetParcel,luthorParcel} from '../../../metropolis-landmarks.js';\n"+s;
- s=replace(s,"const random = p.random\n  const {park} = annex","const random = p.random\n  if(row===2&&column===7){luthorParcel(p);return;}\n  const {park} = annex");
- s=replace(s,"} else crown(p,code[1],tiers,random,turn)","} else if(row===5&&column===5){planetParcel(p,tiers[tiers.length-1]);} else crown(p,code[1],tiers,random,turn)");
+ s=replace(s,"const random = p.random\n  const {park} = annex","const random = p.random\n  if(row===2&&column===7){luthorParcel(p);return;}\n  if(row===5&&column===5){planetParcel(p);return;}\n  const {park} = annex");
  return s;
 });
-console.log('Fixed downtown landmarks: 418m masonry tower receives Daily Planet; 428m site rebuilt as Luthor Corp.');
+console.log('Fixed downtown landmarks: Daily Planet lot rebuilt as monumental Art Deco headquarters; 428m site rebuilt as Luthor Corp.');

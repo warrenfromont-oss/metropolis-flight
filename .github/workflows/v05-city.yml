@@ -53,3 +53,36 @@ jobs:
         with:
           name: v05-static-preview
           path: reference/metropolis-dist/
+      # Build marker is included in the staged artifact by the publication job.
+  stage:
+    needs: visual
+    if: github.ref == 'refs/heads/v05-world-engine'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: v05-static-preview
+          path: ${{ runner.temp }}/v05-build
+      - name: Stage exact successful build for publication
+        run: |
+          test -s "$RUNNER_TEMP/v05-build/metropolis-preview.html"
+          test -s "$RUNNER_TEMP/v05-build/LICENSE-swingverse.txt"
+          git switch -c "publish-v05-${GITHUB_SHA:0:12}"
+          git rm -r --ignore-unmatch preview-v05
+          mkdir -p preview-v05
+          cp -a "$RUNNER_TEMP/v05-build/." preview-v05/
+          cp preview-v05/metropolis-preview.html preview-v05/index.html
+          printf '%s\n' 'Metropolis Flight V0.5 — Daily Planet Art Deco' "Validated source: $GITHUB_SHA" "Visual test run: $GITHUB_RUN_ID (success)" > preview-v05/BUILD.txt
+          git add preview-v05
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Stage validated V0.5 Art Deco preview"
+          git push origin HEAD:"refs/heads/publish-v05-${GITHUB_SHA:0:12}"

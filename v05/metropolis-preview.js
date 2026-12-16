@@ -18,9 +18,9 @@ function reset(){inspection=false;pos.copy(origin);yaw=-.20;pitch=-.33;velocity=
 $('#reset').onclick=reset;$('#mode').onclick=()=>{inspection=false;mode=(mode+1)%3;};
 $('#planet').onclick=()=>{
  const tower=state.landmarks?.find(p=>p.name==='Daily Planet');if(!tower)return;
- const reach=Math.max(90,tower.globeRadius*5.2);
- pos.set(tower.x+reach*.46,Math.min(645,tower.y+reach*.22),tower.z-reach);
- const d=new T.Vector3(tower.x,tower.y-tower.globeRadius*.7,tower.z).sub(pos).normalize();
+ const reach=620;
+ pos.set(tower.x+reach*.38,315,tower.z-reach);
+ const d=new T.Vector3(tower.x,255,tower.z).sub(pos).normalize();
  yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);velocity=0;mode=0;inspection=true;state.view='Daily Planet';
 };
 $('#luthor').onclick=()=>{
@@ -69,7 +69,7 @@ async function boot(){try{
  resize();ctx.camera.position.copy(origin);ctx.camera.lookAt(50,90,-70);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Contexte WebGL perdu');});
  await city(ctx,async n=>{status.textContent='Construction de la ville : '+Math.round(n*100)+' %';await new Promise(r=>setTimeout(r,0));});
- state.landmarks=landmarks(ctx);state.style='Metropolis unified daylight + monumental landmarks';
+ state.landmarks=landmarks(ctx);state.style='Metropolis unified daylight + Art Deco Daily Planet';
  ctx.scene.traverse(o=>{if(o.isMesh)state.meshes++;});state.shapes=ctx.shapes.length;
  addEventListener('resize',resize);last=performance.now();render(last);
  if(state.error)return;state.ready=true;$('#loading').hidden=true;

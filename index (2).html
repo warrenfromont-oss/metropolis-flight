@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#071426">
+<title>Metropolis Flight — Prototype</title>
+<style>
+:root{--ink:#07101d;--blue:#1268bd;--gold:#ffd36b;--cyan:#83dfff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:white;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+.panel{background:linear-gradient(135deg,rgba(5,17,34,.88),rgba(8,38,66,.72));border:1px solid rgba(164,220,255,.35);box-shadow:0 4px 18px #0008,inset 0 0 16px #2b8dcc22;border-radius:12px;padding:9px 11px;backdrop-filter:blur(7px)}
+#topLeft{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;width:min(47vw,210px)}
+#topRight{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;text-align:right;min-width:105px}
+.small{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#b9d8f2}
+.value{font-size:18px;font-weight:800;letter-spacing:.5px}
+.bar{height:8px;background:#1a2c40;border-radius:10px;overflow:hidden;margin-top:5px;border:1px solid #ffffff25}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#45d98c,#c8f46b);transition:width .25s}
+#solarFill{background:linear-gradient(90deg,#41c88a,#d6f27b)}
+#alerts{position:absolute;top:112px;left:12px;display:flex;flex-direction:column;gap:6px;max-width:48vw}
+.alert{font-size:11px;padding:7px 9px;border-radius:8px;background:#071426d9;border:1px solid currentColor;box-shadow:0 2px 12px #0007}
+.green{color:#5ce59a}.yellow{color:#ffd35b}.red{color:#ff6262}
+#centerMsg{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);text-align:center;text-shadow:0 2px 12px #000;max-width:80%;font-weight:800;letter-spacing:1px}
+#centerMsg small{display:block;font-weight:500;letter-spacing:.3px;margin-top:6px;color:#d4eaff}
+#joystick{pointer-events:auto;position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:132px;height:132px;border-radius:50%;border:2px solid #b9e5ff66;background:radial-gradient(circle,#ffffff17,#07142699);box-shadow:inset 0 0 24px #70bfff22;touch-action:none}
+#stick{position:absolute;width:52px;height:52px;border-radius:50%;left:38px;top:38px;background:linear-gradient(145deg,#e8f7ff,#4c9bd4);border:2px solid #fff;box-shadow:0 4px 14px #0009}
+#buttons{pointer-events:auto;position:absolute;right:13px;bottom:calc(env(safe-area-inset-bottom) + 17px);display:grid;grid-template-columns:repeat(2,70px);gap:10px}
+.action{width:70px;height:70px;border-radius:50%;border:2px solid #d5efff99;color:white;background:linear-gradient(145deg,#1978c977,#092b5499);box-shadow:0 5px 15px #0009,inset 0 0 13px #9bdcff55;font-weight:800;font-size:10px;line-height:1.15;touch-action:none}
+.action:active,.action.active{filter:brightness(1.45);transform:scale(.96)}
+.action b{display:block;font-size:22px;margin-bottom:2px}
+#hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 164px);left:12px;font-size:10px;color:#d9ecffb8;max-width:140px;text-shadow:0 1px 5px #000}
+#toast{position:absolute;top:calc(env(safe-area-inset-top) + 82px);left:50%;transform:translateX(-50%);font-size:12px;background:#071426df;border:1px solid #8ccfff66;border-radius:20px;padding:8px 13px;white-space:nowrap;opacity:0;transition:opacity .25s}
+#overlay{position:fixed;inset:0;background:linear-gradient(#071426dd,#071426f2);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:5}
+#overlay .card{max-width:440px;background:#0b2038;border:1px solid #8acfff66;border-radius:18px;padding:24px;box-shadow:0 15px 50px #0009}
+#overlay h1{margin:0 0 8px;font-size:25px;letter-spacing:1px}
+#overlay p{color:#c6def2;line-height:1.5;font-size:14px}
+#start{border:0;border-radius:12px;background:linear-gradient(90deg,#1679ca,#45a5e8);color:white;font-weight:900;padding:14px 22px;font-size:15px}
+#foot{font-size:10px;color:#9ebbd4;margin-top:12px}
+@media(min-width:700px){#joystick{width:150px;height:150px}#stick{left:47px;top:47px}#buttons{grid-template-columns:repeat(2,82px)}.action{width:82px;height:82px}}
+@media(max-height:450px){#joystick{width:108px;height:108px}#stick{left:26px;top:26px}#buttons{grid-template-columns:repeat(2,58px);gap:7px}.action{width:58px;height:58px;font-size:8px}.action b{font-size:17px}#hint{display:none}#overlay .card{padding:12px}#overlay p{margin:8px 0}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="hud">
+  <div id="topLeft" class="panel">
+    <div class="small" >Énergie solaire</div><div class="value" id="solarText">100%</div><div class="bar"><div class="fill" id="solarFill"></div></div>
+  </div>
+  <div id="topRight" class="panel"><div class="small">Vitesse</div><div class="value" id="speedText">CROISIÈRE</div><div class="small" id="machText">Mach 0.3</div><div class="small" id="altText">Altitude 120 m</div></div>
+
+  <div id="centerMsg"></div><div id="toast"></div>
+  <div id="hint">Joystick : haut = piquer<br>bas = remonter<br>Double-tape VOL : changer de vitesse</div>
+  <div id="joystick"><div id="stick"></div></div>
+  <div id="buttons">
+    <button class="action" id="fly"><b>➤</b>VOL<br><span id="modeLabel">CROISIÈRE</span></button>
+    <button class="action" id="catch"><b>◇</b>ATTRAPER</button>
+    <button class="action" id="takeoff"><b>↑</b>DÉCOLLER<br>/ POSER</button>
+    <button class="action" id="power"><b>◉</b>POUVOIR<br>/ SENS</button>
+  </div>
+</div>
+<div id="overlay"><div class="card">
+  <div class="small">Prototype web mobile · V0.3</div>
+  <h1>METROPOLIS FLIGHT</h1>
+  <p>Prends ton envol au-dessus de Metropolis. Explore librement, teste les trois vitesses et surveille ton énergie solaire.</p>
+  <p><b>Commandes :</b> joystick à gauche · actions à droite. Double-tape VOL pour passer de Croisière à Mach 1 puis Mach 3.</p>
+  <button id="start">PRENDRE SON ENVOL</button>
+  <div id="foot">Prototype de sensations et d'interface — univers et modèles provisoires.</div>
+</div></div>
+<script>window.addEventListener("error",()=>{document.querySelector("#foot").textContent="Erreur de chargement : vérifiez Internet et WebGL.";},true);</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const canvas=document.querySelector('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xa6c9e2); scene.fog=new THREE.FogExp2(0xa6c9e2,.00115);
+const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,1800);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x26354a,2.0));
+const sun=new THREE.DirectionalLight(0xffe0a4,2.5); sun.position.set(-180,300,120); scene.add(sun);
+const mat=(c,rough=1)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:.05});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),mat(0x666d68)); ground.rotation.x=-Math.PI/2; ground.position.y=-4; scene.add(ground);
+const grid=new THREE.GridHelper(1800,60,0x5e8585,0x456b70); grid.position.y=-3.8; 
+const city=new THREE.Group(); scene.add(city);
+const palette=[0x244766,0x315b78,0x496b82,0x1e3854,0x6a8290,0x283c59,0x7d8d96];
+const facade=[];
+for(let k=0;k<6;k++){const c=document.createElement('canvas');c.width=128;c.height=256;const ctx=c.getContext('2d');ctx.fillStyle=['#a69b89','#82929e','#c3b9a5','#6b8495','#b4aaa0','#8c9298'][k];ctx.fillRect(0,0,128,256);for(let y=0;y<8;y++){ctx.fillStyle='#ffffff25';ctx.fillRect(0,y*32,128,3);for(let x=0;x<4;x++){let px=x*32+5,py=y*32+6;ctx.fillStyle='#263a4d';ctx.fillRect(px,py,22,22);ctx.fillStyle=(x+y+k)%7===0?'#d9b477':'#7898ae';ctx.fillRect(px+2,py+2,18,17);ctx.fillStyle='#d9e8ef55';ctx.fillRect(px+3,py+3,4,15);ctx.fillStyle='#243b50';ctx.fillRect(px+10,py,2,22);}}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;facade.push(t);}
+let seed=9182; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const roof=mat(0x777e83), trim=mat(0xc0b5a2);
+function building(x,z,w,h,d,color,seed=1){const g=new THREE.Group();const tex=facade[Math.floor(rnd()*facade.length)].clone();tex.repeat.set(Math.max(1,Math.round(w/14)),Math.max(1,Math.round(h/32)));tex.needsUpdate=true;const wall=new THREE.MeshStandardMaterial({map:tex,roughness:.72});const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[wall,wall,roof,roof,wall,wall]);body.position.y=h/2-3;g.add(body);const ledge=new THREE.Mesh(new THREE.BoxGeometry(w+1.2,1.3,d+1.2),trim);ledge.position.y=h-3;g.add(ledge);if(h>75){const crown=new THREE.Mesh(new THREE.BoxGeometry(w*.68,7,d*.68),wall);crown.position.y=h+.5;g.add(crown);}g.position.set(x,0,z);city.add(g);return g;}
+for(let bx=-5;bx<5;bx++)for(let bz=-5;bz<5;bz++){for(let q=0;q<3;q++){const x=bx*70+15+(q%2)*30,z=bz*70+15+Math.floor(q/2)*30;if(Math.hypot(x,z)<35)continue;building(x,z,17+rnd()*8,25+rnd()*115,17+rnd()*8,0xffffff);}}
+// Roads and river
+const roadmat=mat(0x182b3c);
+for(let k=-5;k<=5;k++){const r=new THREE.Mesh(new THREE.BoxGeometry(9,.15,760),roadmat);r.position.set(k*70,-2.8,0);city.add(r);const r2=new THREE.Mesh(new THREE.BoxGeometry(760,.15,9),roadmat);r2.position.set(0,-2.8,k*70);city.add(r2);}
+const river=new THREE.Mesh(new THREE.BoxGeometry(100,.2,900),mat(0x276d91));river.position.set(420,-3.6,0);city.add(river);
+// Daily Planet tower + globe
+const daily=new THREE.Group(); scene.add(daily);
+const tower=new THREE.Mesh(new THREE.CylinderGeometry(11,17,128,8),mat(0xb7c7cf));tower.position.y=61;daily.add(tower);
+const towerEdge=new THREE.LineSegments(new THREE.EdgesGeometry(tower.geometry),new THREE.LineBasicMaterial({color:0x172437}));towerEdge.position.copy(tower.position);daily.add(towerEdge);
+const crown=new THREE.Mesh(new THREE.CylinderGeometry(18,13,12,8),mat(0xced8dc));crown.position.y=131;daily.add(crown);
+const globe=new THREE.Mesh(new THREE.SphereGeometry(12,12,10),mat(0xe4f0f3));globe.position.y=147;daily.add(globe);
+const globeRing=new THREE.Mesh(new THREE.TorusGeometry(14,.8,6,24),new THREE.MeshBasicMaterial({color:0x182b43}));globeRing.position.y=147;globeRing.rotation.x=Math.PI/2;daily.add(globeRing);
+daily.position.set(0,-3,0);
+const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=128;const ctx=labelCanvas.getContext('2d');ctx.fillStyle='#132a43';ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillText('DAILY PLANET',256,78);
+const tex=new THREE.CanvasTexture(labelCanvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(58,14),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.set(0,104,17);daily.add(sign);
+// Distant city landmarks
+function landmark(x,z,color,label){
+ const group=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(12,18,120,6),mat(color));base.position.y=57;group.add(base);
+ const top=new THREE.Mesh(new THREE.ConeGeometry(14,32,6),mat(color));top.position.y=133;group.add(top);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(18,1.5,6,24),new THREE.MeshBasicMaterial({color:0xf2cf82}));ring.position.y=105;ring.rotation.x=Math.PI/2;group.add(ring);
+ group.position.set(x,-3,z);scene.add(group);return group;
+}
+landmark(360,390,0x596a7a,'LEXCORP');landmark(-440,-360,0x4c5366,'WAYNE');landmark(-560,240,0x5b8192,'CENTRAL CITY');
+for(let i=0;i<16;i++){const silo=new THREE.Mesh(new THREE.CylinderGeometry(9,9,38,10),mat(0x9b8b70));silo.position.set(500+i*18,-3+19,-400+(i%3)*24);scene.add(silo);}
+const sign2=new THREE.Mesh(new THREE.BoxGeometry(52,12,2),mat(0x8c795b));sign2.position.set(600,12,-430);scene.add(sign2);
+// Original procedural character, anatomically shaped volumes
+const hero=new THREE.Group();scene.add(hero);
+const blue=mat(0x183f77,.55),red=mat(0x9e1628,.65),skin=mat(0xc89b78),dark=mat(0x171820);
+function oval(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);hero.add(o);return o;}
+function segment(a,b,r1,r2,m){const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b),v=q.clone().sub(p);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),14),m);o.position.copy(p).add(q).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());hero.add(o);}
+oval(0,0,-.8,1.12,.62,1.35,blue);oval(0,0,.65,.78,.49,1.05,blue);oval(0,0,1.45,.84,.54,.67,blue);oval(0,0,-2.05,.34,.34,.5,skin);oval(0,0,-2.65,.53,.53,.68,skin);oval(0,.27,-2.57,.55,.35,.64,dark);
+for(const side of [-1,1]){const x=side;oval(x*.98,0,-1.55,.47,.45,.53,blue);segment([x*.98,0,-1.55],[x*.86,-.03,-2.65],.36,.29,blue);oval(x*.86,-.03,-2.65,.29,.28,.35,blue);segment([x*.86,-.03,-2.65],[x*.73,-.04,-3.65],.29,.21,blue);oval(x*.73,-.04,-3.82,.24,.22,.33,skin);oval(x*.43,0,2.1,.42,.43,.98,blue);segment([x*.43,0,2.15],[x*.39,0,3.2],.4,.28,blue);oval(x*.39,0,3.3,.28,.29,.35,blue);segment([x*.39,0,3.3],[x*.38,0,4.55],.32,.19,red);oval(x*.38,-.1,4.68,.23,.26,.45,red);}
+const cg=new THREE.PlaneGeometry(3.8,6,16,24);cg.rotateX(-Math.PI/2);cg.translate(0,.68,1.4);const cape=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({color:0x9e1428,side:THREE.DoubleSide,roughness:.9}));hero.add(cape);const capeBase=cg.attributes.position.array.slice();for(let i=0;i<capeBase.length;i+=3){const f=(capeBase[i+2]+1.6)/6;capeBase[i]*=.55+.45*f;}
+const rings=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(1,.035,8,64),new THREE.MeshBasicMaterial({color:0xc9f5ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));hero.add(m);rings.push(m);}
+const streaks=new THREE.Group();hero.add(streaks);for(let i=0;i<48;i++){const a=rnd()*Math.PI*2,r=5+rnd()*18;const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,4+rnd()*12)]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xd9f4ff,transparent:true,opacity:.35}));l.position.set(Math.cos(a)*r,Math.sin(a)*r,-30+rnd()*65);streaks.add(l);}
+const state={started:false,speed:0,energy:100,alt:150,flying:true,grounded:false,joystick:{x:0,y:0},sense:false,forcedUntil:0,resting:false,lastTap:-1000,};
+const modes=[{name:'CROISIÈRE',mach:.3,drain:.10},{name:'MACH 1',mach:1,drain:.48},{name:'MACH 3',mach:3,drain:1.65}];
+let yaw=0,pitch=0,roll=0,vel=0,clock=new THREE.Clock(),toastTimer;
+function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2300);}
+function updateHud(){
+ document.querySelector('#solarText').textContent=Math.round(state.energy)+'%';document.querySelector('#solarFill').style.width=state.energy+'%';
+ document.querySelector('#speedText').textContent=modes[state.speed].name;document.querySelector('#modeLabel').textContent=modes[state.speed].name;
+ document.querySelector('#machText').textContent='Mach '+modes[state.speed].mach+' · '+Math.round(modes[state.speed].mach*1235)+' km/h';
+ document.querySelector('#altText').textContent='Altitude '+Math.max(0,Math.round(state.alt))+' m';
+}
+function setMode(){state.speed=(state.speed+1)%3;toast('Vitesse : '+modes[state.speed].name);updateHud();}
+document.querySelector('#fly').addEventListener('pointerdown',e=>{e.preventDefault();const now=performance.now();if(now-state.lastTap<360)setMode();else toast('Double-tape pour changer de vitesse');state.lastTap=now;});
+document.querySelector('#takeoff').addEventListener('pointerdown',e=>{e.preventDefault();if(state.forcedUntil>performance.now())return;if(state.grounded){state.grounded=false;state.flying=true;state.alt=25;hero.position.y=25;toast('Décollage !');}else{state.grounded=true;state.flying=false;state.speed=0;state.alt=3;hero.position.y=3;toast('Atterrissage contrôlé');}});
+document.querySelector('#catch').addEventListener('pointerdown',()=>toast('Disponible dans une prochaine version'));
+document.querySelector('#power').addEventListener('pointerdown',()=>toast('Pouvoirs : prochaine version'));
+const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null;
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=(r.width-stick.offsetWidth)/2,len=Math.hypot(dx,dy),scale=Math.min(1,max/(len||1));const x=dx*scale,y=dy*scale;stick.style.transform=`translate(${x}px,${y}px)`;state.joystick.x=x/max;state.joystick.y=y/max;}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+function joyEnd(){joyId=null;state.joystick.x=0;state.joystick.y=0;stick.style.transform='translate(0,0)';}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),now=performance.now();
+ if(state.started){
+   if(state.forcedUntil>now){
+     state.resting=true;state.speed=0;state.alt=1100;hero.position.y=1100;state.energy=Math.min(100,state.energy+dt*(100/180));
+     document.querySelector('#centerMsg').innerHTML='RÉGÉNÉRATION SOLAIRE<small>Contemplation en haute altitude · '+Math.ceil((state.forcedUntil-now)/1000)+' s</small>';
+     if(now>=state.forcedUntil-40){state.forcedUntil=0;state.resting=false;document.querySelector('#centerMsg').innerHTML='';toast('Énergie restaurée. Bon retour à Metropolis.');}
+   }else{
+     state.resting=false;document.querySelector('#centerMsg').innerHTML='';
+     const j=state.joystick;
+     yaw+=j.x*dt*1.25;pitch=THREE.MathUtils.lerp(pitch,j.y*.85,Math.min(1,dt*3));pitch=THREE.MathUtils.clamp(pitch,-1.05,1.05);
+     roll=THREE.MathUtils.lerp(roll,-j.x*.65,.06);
+     const speed=modes[state.speed].mach;
+     const move=state.flying&&!state.grounded? (34+speed*70):0;
+     const forward=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+     hero.position.addScaledVector(forward,move*dt); const radius=Math.hypot(hero.position.x,hero.position.z);if(radius>365){hero.position.x*=365/radius;hero.position.z*=365/radius;yaw=Math.atan2(-hero.position.x,hero.position.z);}
+     if(state.flying&&!state.grounded){
+       state.alt=THREE.MathUtils.clamp(state.alt + (Math.sin(pitch)*move)*dt,8,1800);
+       hero.position.y=state.alt;
+       state.energy-=modes[state.speed].drain*dt;
+       if(state.speed===0&&state.alt>150)state.energy=Math.min(100,state.energy+dt*1.05);
+     }
+     if(state.energy<=0&&state.forcedUntil===0){state.energy=0;state.forcedUntil=now+180000;state.speed=0;toast('Épuisement : pause solaire obligatoire de 3 minutes');}
+     // proximity to Daily Planet globe: hold low speed near tower for 60-second solar rest
+     const dist=Math.hypot(hero.position.x,hero.position.z);
+     if(dist<24&&state.speed===0&&state.alt<210&&state.energy<100){
+       state.energy=Math.min(100,state.energy+dt*1.67);
+       document.querySelector('#centerMsg').innerHTML='SÉANCE SOLAIRE · DAILY PLANET<small>Recharge accélérée · reste près du globe pendant une minute</small>';
+     }else if(!state.resting)document.querySelector('#centerMsg').innerHTML='';
+   }
+ }
+ const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
+ hero.rotation.set(pitch, -yaw, roll,'YXZ');
+ const fast=state.started&&state.flying&&!state.resting;const t=now*.001;
+ for(let i=0;i<rings.length;i++){const phase=(t*1.7+i/4)%1;const r=rings[i];r.visible=fast&&state.speed===2;r.position.z=-5+phase*12;r.scale.setScalar(2.5+phase*12);r.material.opacity=(1-phase)*.75;}
+ streaks.visible=fast&&state.speed>0;for(const l of streaks.children){l.position.z+=dt*(state.speed===2?140:65);if(l.position.z>35)l.position.z=-45;}
+ const pos=cg.attributes.position;for(let i=0;i<pos.count;i++){const x=capeBase[i*3],z=capeBase[i*3+2],f=Math.max(0,(z+1.6)/6);pos.setX(i,x);pos.setY(i,.68+f*(.45*Math.sin(z*1.7-t*(5+state.speed*3)+x)+.18*Math.cos(x*3+t*4))/(1+state.speed*.5));}pos.needsUpdate=true;cg.computeVertexNormals();
+ camera.fov=THREE.MathUtils.lerp(camera.fov,[64,73,85][state.speed],dt*3);camera.updateProjectionMatrix();
+ camera.position.lerp(hero.position.clone().add(new THREE.Vector3(-forward.x*17,6,-forward.z*17)),1-Math.exp(-dt*12));
+ camera.lookAt(hero.position.clone().add(new THREE.Vector3(forward.x*10,-1,forward.z*10)));
+ // keep scene horizon and hero visible
+ renderer.render(scene,camera);updateHud();
+}
+hero.position.set(0,150,95);camera.position.set(0,45,125);camera.lookAt(0,28,0);
+document.querySelector('#start').addEventListener('click',()=>{state.started=true;document.querySelector('#overlay').style.display='none';toast('Bienvenue à Metropolis.');});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));});
+const keys=new Set();addEventListener('keydown',e=>{keys.add(e.key);if(e.repeat)return;if(e.key===' ')setMode();if(e.key==='Enter')document.querySelector('#takeoff').dispatchEvent(new Event('pointerdown'));});addEventListener('keyup',e=>keys.delete(e.key));
+function keyboard(){if(joyId===null){state.joystick.x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));state.joystick.y=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));}requestAnimationFrame(keyboard);}keyboard();
+animate();
+</script>
+</body></html>

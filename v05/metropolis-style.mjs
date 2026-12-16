@@ -135,3 +135,109 @@ await edit('src/render/finish.frag',s=>{
   return s;
 });
 console.log('Heroic daylight pass: neutral masonry, clean glass, blue river, restrained inks.');
+
+/* Consistent daylight across all distance renderers and both river banks. */
+await edit('src/render/aerial.js',s=>{
+ s=replace(s,'vec3 haze=mix(vec3(.46,.61,.77),vec3(.70,.81,.92),height);','vec3 haze=mix(vec3(.59,.66,.72),vec3(.73,.80,.85),height);');
+ return s;
+});
+await edit('src/world/blocks/distance/perspective.js',s=>{
+ const a=s.indexOf('    float warm=pow('),b=s.indexOf('\n  }',a);
+ if(a<0||b<0)throw Error('Missing distant sky function');
+ return s.slice(0,a)+`    return mix(vec3(.57,.65,.73),vec3(.75,.82,.87),haze);`+s.slice(b);
+});
+await edit('src/world/manhattan/glass.js',s=>{
+ const a=s.indexOf('  vec2 ray=p.xz-cameraPosition.xz;',s.indexOf('vec3 inlandAir(')),b=s.indexOf('\n}',a);
+ if(a<0||b<0)throw Error('Missing inland atmosphere');
+ s=s.slice(0,a)+'  return wash;'+s.slice(b);
+ // Keep the exact existing window atlas, but replace the baked sunset
+ // lighting (including different exposures for each bank) at its source.
+ const x=s.indexOf('        float finish=vDesign.x, facing='),y=s.indexOf('\n      }',s.indexOf('return mix(plain,colour,paint);',x));
+ if(x<0||y<0)throw Error('Missing window renderer');
+ return s.slice(0,x)+`        float finish=vDesign.x, seed=vDesign.z;
+        float intensity=vDesign.w;
+        float luminance=clamp(dot(vPigment,vec3(.2126,.7152,.0722)),0.,1.);
+        float metal=step(2.5,finish)*step(finish,5.5)+step(10.5,finish);
+        float daylight=.62+.24*clamp(vDesign.y,0.,1.);
+        vec3 stone=mix(vec3(.23,.27,.31),vec3(.77,.75,.70),sqrt(luminance));
+        vec3 steel=mix(vec3(.17,.28,.39),vec3(.54,.65,.71),sqrt(luminance));
+        vec3 colour=mix(stone,steel,clamp(metal,0.,1.))*daylight;
+        if(finish>=0.){
+          vec2 uv=vSpan.xy+floor(vec2(109.,357.)*seed)/vec2(32.,64.);
+          vec4 panes=texture(glass,vec3(uv,finish));
+          colour*=.56+panes.r*.88;
+          colour+=vec3(.62,.67,.70)*max(0.,panes.r-.47)*.34;
+          colour+=vec3(.74,.67,.52)*panes.g*.065;
+        }else if(finish < -1.5 && finish > -3.5){
+          colour=mix(vec3(luminance),vPigment,.65)*min(1.0,intensity);
+        }else if(finish < -3.5){
+          colour*=.72;
+        }
+        float reach=length(cameraPosition-vPos);
+        float mist=min(.82,1.-exp(-max(0.,reach-45.)*.00048));
+        vec3 air=mix(vec3(.59,.66,.72),vec3(.73,.80,.85),clamp((vPos.y+80.)/520.,0.,1.));
+        return mix(colour,air,mist);`+s.slice(y);
+});
+await edit('src/world/manhattan/haze.js',s=>{
+ s=replace(s,'return inlandAir(mix(wash,rgb,.53*transparent),rgb,p);','return wash;');
+ s=replace(s,'float glaze=smoothstep(235.,627.,reach)*west*mix(.35,1.,openWater);','float glaze=smoothstep(400.,950.,reach)*.24;');
+ return s;
+});
+await edit('src/world/borough/fronts/skyline.js',s=>{
+ const a=s.indexOf('  float rise=smoothstep('),b=s.indexOf('\n}',a);
+ if(a<0||b<0)throw Error('Missing district lighting');
+ return s.slice(0,a)+`  float l=dot(wall,vec3(.2126,.7152,.0722));
+  vec3 neutral=vec3(l)*vec3(.98,1.,1.025);
+  return max(vec3(.07),mix(wall,neutral,.48));`+s.slice(b);
+});
+await edit('src/world/borough/fronts/elevation.js',s=>{
+ s=replace(s,'lit*=grade*(1.+weather*age*paint);','lit*=mix(vec3(1.),grade,.25)*(1.+weather*age*paint*.18);');
+ s=replace(s,'lit+=vec3(.163,.051,-.046)*weather*age*paint;','lit+=vec3(.025,.025,.025)*weather*age*paint;');
+ s=replace(s,'lit+=vista*floorLight(g,field,aperture,lost);','lit+=.12*vista*floorLight(g,field,aperture,lost);');
+ return s;
+});
+await edit('src/world/blocks/distance/light.js',s=>{
+ s=replace(s,'vec3(.39,.44,.654)+vec3(.006,.015,.069)','vec3(.55,.57,.60)+vec3(.055,.058,.062)');
+ s=replace(s,'vec3(1.16,1.,.68)+vec3(.362,.119,.092)','vec3(.85,.85,.82)+vec3(.12,.12,.11)');
+ const from='gl_FragColor=vec4(clamp(dusk,0.,2.36),1.);';
+ if(!s.includes(from))throw Error('Missing distance output');
+ return s.split(from).join(`float dayL=dot(max(dusk,vec3(0.)),vec3(.2126,.7152,.0722));
+      vec3 dayTone=vec3(.10)+dayL*vec3(.79,.83,.88);
+      vec3 dayColor=mix(dayTone,dusk,.25);
+      gl_FragColor=vec4(clamp(dayColor,0.,1.15),1.);`);
+});
+await edit('src/world/blocks/distance/vast.js',s=>{
+ s=replace(s,'vec3(.34,.41,.567)+vec3(.024,.021,.078)','vec3(.53,.56,.59)+vec3(.052,.055,.058)');
+ s=replace(s,'vec3(1.156,.83,.64)+vec3(.35,.148,.099)','vec3(.84,.84,.82)+vec3(.12,.12,.11)');
+ s=replace(s,'vec3(.28,.36,.576)+vec3(1.41,.53,.249)*warm','vec3(.36,.44,.52)+vec3(.32,.33,.32)*warm');
+ s=replace(s,'vec3(1.02,.669,.581)','vec3(.72,.79,.84)');
+ s=replace(s,'vec3(.081,.08,.219)+vec3(.144,.07,.098)*glazing.y','vec3(.22,.25,.29)+vec3(.12,.13,.14)*glazing.y');
+ return s;
+});
+// The expanded city uses channel(), not the old water() surface.
+await edit('src/world/river/channel.js',s=>{
+ s=replace(s,'float brush=mix(.33,1.,paint);','float brush=.22;');
+ s=replace(s,'vec3(.194,.249,.448),vec3(.503,.478,.673)','vec3(.08,.22,.32),vec3(.22,.39,.49)');
+ s=replace(s,'vec3(.454,.127,-.062)','vec3(.07,.13,.16)');
+ s=replace(s,'vec3(.247,.478,.641),vec3(.69,.461,.634)','vec3(.24,.40,.48),vec3(.29,.44,.51)');
+ s=replace(s,'vec3(.89,.588,.563)','vec3(.69,.77,.81)');
+ s=replace(s,'gl_FragColor=vec4(max(c,vec3(.002)),1.);',`float waterL=dot(max(c,vec3(0.)),vec3(.2126,.7152,.0722));
+  c=mix(vec3(.035,.075,.105)+waterL*vec3(.69,.94,1.08),c,.18);
+  gl_FragColor=vec4(clamp(c,.002,.93),1.);`);
+ return s;
+});
+await edit('src/render/wash.frag',s=>{
+ s=replace(s,'vec3(1.12,1.06,.92),vec3(1.24,1.15,.96)','vec3(.89,.86,.81),vec3(.96,.93,.87)');
+ s=replace(s,'vec3(1.45,1.38,1.18)','vec3(1.05,1.04,1.00)');
+ return s;
+});
+await edit('src/render/finish.frag',s=>{
+ s=replace(s,'col=max(vec3(0.),(col-.40)*1.21+.40)*gradeColor;','col=max(vec3(0.),(col-.40)*.99+.40)*gradeColor;');
+ s=replace(s,'gl_FragColor=vec4(filmic(max(col,vec3(0.))),1.);',`// Soft highlight rolloff, preserve the sky and local material hues.
+  vec3 exposure=max(col,vec3(0.));
+  float peak=max(exposure.r,max(exposure.g,exposure.b));
+  exposure*=1./(1.+.32*max(0.,peak-.65));
+  gl_FragColor=vec4(filmic(exposure),1.);`);
+ return s;
+});
+console.log('Shared daylight: expanded river, remote towers, both banks, and highlight compression.');

@@ -10,6 +10,10 @@ const state=window.__flight={ready:false,error:null,frames:0,mode:0,position:[],
 const origin=new T.Vector3(180,540,650), pos=origin.clone(), dir=new T.Vector3();
 const input={x:0,y:0}, keys=new Set();
 let yaw=-0.20,pitch=-.33,mode=0,velocity=0,ctx,last=0,inspection=false;
+// CI-only fixed camera for a repeatable comparison of the two banks.
+if(new URLSearchParams(location.search).has('visualTest'))window.__inspectRiver=()=>{
+ pos.set(-1250,190,-400);yaw=Math.PI*.5;pitch=-.13;velocity=0;mode=0;inspection=true;state.view='River comparison';
+};
 function reset(){inspection=false;pos.copy(origin);yaw=-.20;pitch=-.33;velocity=0;mode=0;}
 $('#reset').onclick=reset;$('#mode').onclick=()=>{inspection=false;mode=(mode+1)%3;};
 $('#planet').onclick=()=>{
@@ -65,7 +69,7 @@ async function boot(){try{
  resize();ctx.camera.position.copy(origin);ctx.camera.lookAt(50,90,-70);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Contexte WebGL perdu');});
  await city(ctx,async n=>{status.textContent='Construction de la ville : '+Math.round(n*100)+' %';await new Promise(r=>setTimeout(r,0));});
- state.landmarks=landmarks(ctx);state.style='Metropolis heroic daylight';
+ state.landmarks=landmarks(ctx);state.style='Metropolis unified daylight';
  ctx.scene.traverse(o=>{if(o.isMesh)state.meshes++;});state.shapes=ctx.shapes.length;
  addEventListener('resize',resize);last=performance.now();render(last);
  if(state.error)return;state.ready=true;$('#loading').hidden=true;

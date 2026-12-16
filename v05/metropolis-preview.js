@@ -9,11 +9,18 @@ const $=s=>document.querySelector(s), canvas=$('#view'), status=$('#status');
 const state=window.__flight={ready:false,error:null,frames:0,mode:0,position:[],yaw:0,pitch:0,meshes:0};
 const origin=new T.Vector3(180,540,650), pos=origin.clone(), dir=new T.Vector3();
 const input={x:0,y:0}, keys=new Set();
-let yaw=-0.20,pitch=-.33,mode=0,velocity=0,ctx,last=0;
-function reset(){pos.copy(origin);yaw=-.20;pitch=-.33;velocity=0;mode=0;}
-$('#reset').onclick=reset;$('#mode').onclick=()=>mode=(mode+1)%3;
+let yaw=-0.20,pitch=-.33,mode=0,velocity=0,ctx,last=0,inspection=false;
+function reset(){inspection=false;pos.copy(origin);yaw=-.20;pitch=-.33;velocity=0;mode=0;}
+$('#reset').onclick=reset;$('#mode').onclick=()=>{inspection=false;mode=(mode+1)%3;};
+$('#planet').onclick=()=>{
+ const tower=state.landmarks?.find(p=>p.name==='Daily Planet');if(!tower)return;
+ const reach=Math.max(90,tower.globeRadius*5.2);
+ pos.set(tower.x+reach*.46,Math.min(645,tower.y+reach*.22),tower.z+reach);
+ const d=new T.Vector3(tower.x,tower.y-tower.globeRadius*.7,tower.z).sub(pos).normalize();
+ yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);velocity=0;mode=0;inspection=true;state.view='Daily Planet';
+};
 $('#luthor').onclick=()=>{
- const tower=state.landmarks?.find(p=>p.name==='Luthor Corp');if(!tower)return;
+ const tower=state.landmarks?.find(p=>p.name==='Luthor Corp');if(!tower)return;inspection=true;state.view='Luthor Corp';
  pos.set(tower.x+100,tower.y+27,tower.z+145);
  const d=new T.Vector3(tower.x,tower.y,tower.z).sub(pos).normalize();
  yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);velocity=0;mode=0;
@@ -33,7 +40,8 @@ function render(now){try{
  let y=input.y+(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);
  const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;
  yaw+=x*1.1*dt;pitch=T.MathUtils.clamp(pitch+y*.85*dt,-1.15,1.15);
- velocity=T.MathUtils.lerp(velocity,[18,55,125][mode],1-Math.exp(-dt*2));
+ if(Math.abs(x)+Math.abs(y)>.05)inspection=false;
+ velocity=T.MathUtils.lerp(velocity,inspection?0:[18,55,125][mode],1-Math.exp(-dt*2));
  dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  pos.addScaledVector(dir,velocity*dt);pos.y=T.MathUtils.clamp(pos.y,15,650);pos.x=T.MathUtils.clamp(pos.x,-2000,2000);pos.z=T.MathUtils.clamp(pos.z,-1700,1800);
  ctx.camera.position.copy(pos);ctx.camera.lookAt(pos.clone().add(dir));ctx.camera.fov=T.MathUtils.lerp(ctx.camera.fov,[55,65,76][mode],1-Math.exp(-dt*3));ctx.camera.updateProjectionMatrix();

@@ -9,3 +9,5 @@ Art direction iteration (still V0.5): build-time shader changes replace painted 
 Heroic daylight iteration: reduced surface atlas tint and brush relief, replaced sunset window reflections and water hues, removed residual magenta in final composite, increased desktop render pixel budget, selected taller landmark roofs. Still uses the reference urban layout; no hero model or cape yet. No public update until the visual test passes.
 
 Luthor Corp: a dedicated corporate crown on a selected high-rise, silver vertical fins, dark glass, four-sided 3D LUTHOR CORP lettering, mast and a camera shortcut to inspect it. It replaces the experimental LexCorp crown, rather than adding a duplicate tower.
+
+Daily Planet now uses the highest clear broad rooftop found in the central skyline (existing tower retained). Original Art Deco crown, stylized teal-and-gold globe, tilted orbital ring and geometric DAILY PLANET lettering on both sides. PLANET button provides a stationary inspection view until steering or changing speed. CI records rooftop height/rank and a dedicated screenshot.

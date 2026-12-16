@@ -1,0 +1,28 @@
+name: V0.5 - Toolchain check
+on:
+  push:
+    branches: [v05-world-engine]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout pinned Swingverse reference
+        uses: actions/checkout@v4
+        with:
+          repository: earthtojake/swingverse
+          ref: 92c5f570ad0cc137985184ac1c79409610d93047
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install reference dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify graphics toolchain
+        run: |
+          node --version
+          npx --no-install vite --version
+          node --input-type=module -e "import * as THREE from 'three'; import sharp from 'sharp'; console.log('Three.js revision:', THREE.REVISION); console.log('Sharp:', sharp.versions.sharp)"

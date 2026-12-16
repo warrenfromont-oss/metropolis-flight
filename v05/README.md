@@ -7,3 +7,5 @@ Tests use Chromium with software WebGL and a landscape mobile viewport. They are
 Art direction iteration (still V0.5): build-time shader changes replace painted sunset with procedural blue daylight, cooler glass, pale stone, cleaner materials, extended depth outlines and a panoramic camera. Two experimental rooftop crowns use the original Batch pipeline. The urban street layout remains the reference city and these landmarks are initial architectural studies, not final buildings.
 
 Heroic daylight iteration: reduced surface atlas tint and brush relief, replaced sunset window reflections and water hues, removed residual magenta in final composite, increased desktop render pixel budget, selected taller landmark roofs. Still uses the reference urban layout; no hero model or cape yet. No public update until the visual test passes.
+
+Luthor Corp: a dedicated corporate crown on a selected high-rise, silver vertical fins, dark glass, four-sided 3D LUTHOR CORP lettering, mast and a camera shortcut to inspect it. It replaces the experimental LexCorp crown, rather than adding a duplicate tower.

@@ -12,6 +12,12 @@ const input={x:0,y:0}, keys=new Set();
 let yaw=-0.20,pitch=-.33,mode=0,velocity=0,ctx,last=0;
 function reset(){pos.copy(origin);yaw=-.20;pitch=-.33;velocity=0;mode=0;}
 $('#reset').onclick=reset;$('#mode').onclick=()=>mode=(mode+1)%3;
+$('#luthor').onclick=()=>{
+ const tower=state.landmarks?.find(p=>p.name==='Luthor Corp');if(!tower)return;
+ pos.set(tower.x+100,tower.y+27,tower.z+145);
+ const d=new T.Vector3(tower.x,tower.y,tower.z).sub(pos).normalize();
+ yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);velocity=0;mode=0;
+};
 const pad=$('#stick'),knob=$('#knob');let finger=null;
 function move(e){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.32),y=(e.clientY-r.top-r.height/2)/(r.height*.32),l=Math.max(1,Math.hypot(x,y));input.x=x/l;input.y=y/l;knob.style.transform='translate('+input.x*36+'px,'+input.y*36+'px)';}
 pad.addEventListener('pointerdown',e=>{if(finger!==null)return;finger=e.pointerId;pad.setPointerCapture(finger);move(e);});

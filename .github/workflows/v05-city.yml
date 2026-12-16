@@ -29,7 +29,8 @@ jobs:
       - name: Build original city with independent flight entry
         working-directory: reference
         run: |
-          cp ../v05/metropolis-preview.html ../v05/metropolis-preview.js ../v05/metropolis-vite.config.js ../v05/metropolis-test.mjs .
+          cp ../v05/metropolis-preview.html ../v05/metropolis-preview.js ../v05/metropolis-vite.config.js ../v05/metropolis-test.mjs ../v05/metropolis-landmarks.js ../v05/metropolis-style.mjs .
+          node metropolis-style.mjs
           npx --no-install vite build --config metropolis-vite.config.js
           cp LICENSE metropolis-dist/LICENSE-swingverse.txt
       - name: Chromium visual and joystick tests

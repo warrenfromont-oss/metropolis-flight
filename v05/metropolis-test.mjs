@@ -16,7 +16,7 @@ page.on('requestfailed',r=>networkErrors.push({url:r.url(),error:r.failure()?.er
 try{
  await page.goto('http://127.0.0.1:4173/metropolis-preview.html',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__flight?.ready||window.__flight?.error,{},{timeout:420000});
- const before=await page.evaluate(()=>window.__flight);assert.equal(before.error,null);assert(before.ready);assert(before.meshes>100);assert(before.shapes>100);assert(before.frames>0);
+ const before=await page.evaluate(()=>window.__flight);assert.equal(before.error,null);assert(before.ready);assert(before.meshes>100);assert(before.shapes>100);assert.equal(before.style,'Metropolis daylight comic');assert.equal(before.landmarks.length,2,'two rooftop landmarks required');assert(before.frames>0);
  await page.waitForFunction(()=>window.__flight.frames>=2,{},{timeout:120000});
  const png=await page.screenshot({path:'metropolis-results/city-mobile.png',timeout:120000});
  const stats=await sharp(png).extract({left:140,top:65,width:560,height:235}).stats();

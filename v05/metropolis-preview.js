@@ -4,12 +4,13 @@ import east from './art/east.webp?url';
 import flight from './art/flight.webp?url';
 import {makeRenderer,makeStage} from './src/render/index.js';
 import {createQuality} from './src/quality.js';
+import {landmarks} from './metropolis-landmarks.js';
 const $=s=>document.querySelector(s), canvas=$('#view'), status=$('#status');
 const state=window.__flight={ready:false,error:null,frames:0,mode:0,position:[],yaw:0,pitch:0,meshes:0};
-const origin=new T.Vector3(180,210,410), pos=origin.clone(), dir=new T.Vector3();
+const origin=new T.Vector3(180,540,650), pos=origin.clone(), dir=new T.Vector3();
 const input={x:0,y:0}, keys=new Set();
-let yaw=-0.25,pitch=-.28,mode=0,velocity=0,ctx,last=0;
-function reset(){pos.copy(origin);yaw=-.25;pitch=-.28;velocity=0;mode=0;}
+let yaw=-0.20,pitch=-.33,mode=0,velocity=0,ctx,last=0;
+function reset(){pos.copy(origin);yaw=-.20;pitch=-.33;velocity=0;mode=0;}
 $('#reset').onclick=reset;$('#mode').onclick=()=>mode=(mode+1)%3;
 const pad=$('#stick'),knob=$('#knob');let finger=null;
 function move(e){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.32),y=(e.clientY-r.top-r.height/2)/(r.height*.32),l=Math.max(1,Math.hypot(x,y));input.x=x/l;input.y=y/l;knob.style.transform='translate('+input.x*36+'px,'+input.y*36+'px)';}
@@ -19,7 +20,7 @@ function neutral(e){if(e.pointerId!==finger)return;finger=null;input.x=input.y=0
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,neutral);
 addEventListener('keydown',e=>{keys.add(e.code);if(e.code.startsWith('Arrow'))e.preventDefault();if(e.code==='Space'&&!e.repeat){e.preventDefault();mode=(mode+1)%3;}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
-function resize(){const factor=Math.min(1,Math.sqrt(600000/(innerWidth*innerHeight)));ctx.resize(innerWidth*factor,innerHeight*factor);}
+function resize(){const factor=Math.min(1,Math.sqrt(600000/(innerWidth*innerHeight)));ctx.resize(innerWidth*factor,innerHeight*factor);if(ctx.look){for(const [k,v] of Object.entries({plates:0,ghost:0,screen:.12,hatch:.28,ink:1.15,layers:0}))ctx.look.set(k,v);}}
 function render(now){try{
  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  let x=input.x+(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
@@ -44,9 +45,13 @@ async function boot(){try{
  const [sky,eastMap,flightMap]=await Promise.all([texture(sundown),texture(east),texture(flight)]);
  const renderer=makeRenderer(canvas);const quality=createQuality({tier:'low',mode:'low'});
  ctx=makeStage(renderer,{sky,art:{east:eastMap,flight:flightMap},low:true,quality});
+ ctx.u.sun.value.set(-.42,.73,.53).normalize();
+ const heroStyle=()=>{for(const [k,v] of Object.entries({screen:.12,hatch:.28,ink:1.15,plates:0,ghost:0,group:0,rim:.5,glass:1,rooms:.25,layers:0,glow:.15,flourish:0}))ctx.look.set(k,v);};
+ heroStyle();quality.on(heroStyle);
  resize();ctx.camera.position.copy(origin);ctx.camera.lookAt(50,90,-70);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Contexte WebGL perdu');});
  await city(ctx,async n=>{status.textContent='Construction de la ville : '+Math.round(n*100)+' %';await new Promise(r=>setTimeout(r,0));});
+ state.landmarks=landmarks(ctx);state.style='Metropolis daylight comic';
  ctx.scene.traverse(o=>{if(o.isMesh)state.meshes++;});state.shapes=ctx.shapes.length;
  addEventListener('resize',resize);last=performance.now();render(last);
  if(state.error)return;state.ready=true;$('#loading').hidden=true;

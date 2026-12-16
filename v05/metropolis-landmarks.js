@@ -33,7 +33,7 @@ function dailyCrown(b,w){
  const jade={color:0x30867c,kind:'light',glow:.34};
  const ocean={color:0x4b9385,kind:'light',glow:.32};
  const land={color:0xc7ab61,kind:'light',glow:.42};
- const h=Math.max(32,w*1.35),r=Math.max(12,w*.61),cy=h+8+r;
+ const h=Math.max(46,w*1.35),r=Math.max(23,w*.72),cy=h+8+r;
  // The upper floors step inward; the old skyscraper remains the foundation.
  b.box(0,2,0,w,4,w,limestone);
  for(const [a,z,scale] of [[4,h*.44,.94],[h*.44,h*.73,.76],[h*.73,h*.88,.55]]){
@@ -82,7 +82,7 @@ function dailyCrown(b,w){
  b.push(new T.Matrix4().makeTranslation(0,cy,0).multiply(rot));
  const ring=[];for(let j=0;j<=96;j++){const a=j*Math.PI/48;ring.push([ringR*Math.sin(a),-r*.07,ringR*Math.cos(a)]);}
  b.line(ring,r*.025,brass,8);
- const word='DAILY PLANET',u=r*.17,letterH=r*.25,step=.165;
+ const word='DAILY PLANET',u=r*.19,letterH=r*.28,step=.174;
  for(const offset of [0,Math.PI]){
    [...word].forEach((ch,j)=>{
      const a=offset+(j-(word.length-1)/2)*step;
@@ -94,68 +94,75 @@ function dailyCrown(b,w){
  b.pop();
  return {center:cy,top:cy+r,radius:r,height:h};
 }
+
+// Replace the existing crown of the 418 m Art Deco skyscraper at its actual
+// parcel, before the city is built. No automatic rooftop guess or duplicate.
+export function planetParcel(p,m){
+ const w=Math.min(m.w,m.d)*.98;
+ const h=Math.max(46,w*1.35),r=Math.max(23,w*.72),cy=h+8+r;
+ p.draw(Infinity,b=>{b.push(m.x,m.top,m.z,m.yaw);dailyCrown(b,w);b.pop();});
+ p.solid(m.x,m.top+h*.44,m.z,w,h*.88,w,{yaw:m.yaw,roof:false});
+ p.solid(m.x,m.top+cy,m.z,r*2,r*2,r*2,{tag:'daily-planet-marker',r,roof:false,camera:false,player:false,grip:false});
+ p.solid(m.x,m.top,m.z,w,.1,w,{tag:'daily-planet-host',roof:false,camera:false,player:false,grip:false});
+}
+// Whole city lot, not a rooftop attachment: full-width rounded glass masses,
+// stacked shoulders, articulated metal exoskeleton and an asymmetric blade crown.
+export function luthorParcel(p){
+ const graphite=0x293d49, blue=0x3e6578, titanium=0x9caeb6, emerald=0x307b6b;
+ const s={kind:'iron',color:graphite}, fin={kind:'zinc',color:titanium}, glass={kind:'glass',color:blue}, green={kind:'light',color:emerald,glow:.35}, edge={kind:'iron',color:0x314858};
+ p.mass(0,0,56,54,24,'office',graphite,{base:-19.25,cut:4,roof:false});
+ p.mass(1,1,55,53,318,'glass',blue,{base:24,round:9,roof:false});
+ p.mass(3,3,53,51,428,'glass',0x375c70,{base:318,round:12,roof:false});
+ p.mass(9,7,47,47,535,'glass',0x456b7a,{base:428,round:13,roof:false});
+ p.draw(Infinity,b=>{
+  b.push(28,0,27);
+  // Broad continuous perimeter girders, rounded corners matching facade.
+  function belt(y,w,d,r,thick){
+   const pts=[];
+   for(let q=0;q<4;q++){const cx=(q===0||q===1?1:-1)*(w/2-r),cz=(q===0||q===3?1:-1)*(d/2-r);
+    for(let i=0;i<=8;i++){const a=(q*Math.PI/2+i*Math.PI/16);pts.push([cx+r*Math.sin(a),y,cz+r*Math.cos(a)]);}
+   }
+   pts.push(pts[0]);b.line(pts,thick,fin,5);
+  }
+  for(const y of [26,88,150,212,274,318])belt(y,54.8,52.8,9,.48);
+  for(const y of [352,395,428])belt(y,50.8,48.8,12,.54);
+  for(const y of [462,500,532])belt(y,38.8,40.8,13,.44);
+  // Four heavy structural ribs rise from the podium and lean into the crown.
+  for(let j=0;j<4;j++){
+   b.push(0,0,0,j*Math.PI*.5);
+   const p1=[-17,25,26.8],p2=[-20,210,26.8],p3=[-17,318,25.9],p4=[-13,428,23.9],p5=[-6,548,11.0];
+   b.beam(p1,p2,2.4,1.8,s);b.beam(p2,p3,2.2,1.6,s);b.beam(p3,p4,2.0,1.5,s);b.beam(p4,p5,1.6,1.3,s);
+   b.line([p1,p2,p3,p4,p5].map(a=>[a[0]+.5,a[1],a[2]+.8]),.31,fin,6);
+   // Corporate lettering and distinctive emerald shield mounted on real faces.
+   b.box(0,302,26.7,43,9,1.0,s);
+   lettering(b,'LUTHOR CORP',38,302,27.3);
+   const shield=[[-8,283,27.2],[-5,291,27.2],[5,291,27.2],[8,283,27.2],[5,275,27.2],[-5,275,27.2],[-8,283,27.2]];
+   b.line(shield,.45,green,6);b.line([[-2.8,287.5,27.4],[-2.8,279,27.4],[4.1,279,27.4]],.75,green,6);
+   b.pop();
+  }
+  // Sleek upper blade: a curved, widening then tapering silver-edged fin.
+  for(let j=0;j<2;j++){
+   b.push(0,0,0,j*Math.PI);
+   let last=null;
+   for(let i=0;i<=16;i++){
+    const t=i/16,y=480+90*t,x=-12+22*t*t,z=13*(1-t)+2;
+    const w=12*(1-t)+.25;
+    const a=[x-w/2,y,z],c=[x+w/2,y,z];
+    if(last){b.quad(last[0],last[1],c,a,glass);b.rod(last[0],a,.48,fin,6);b.rod(last[1],c,.48,edge,6);}
+    last=[a,c];
+   }
+   b.pop();
+  }
+  b.box(0,538,0,23,6,24,s);b.box(0,542,0,19,3,20,fin);
+  b.pop();
+ });
+ p.solid(28,300,27,54,540,52,{tag:'luthor-marker',roof:false,camera:false,player:false,grip:false});
+}
 export function landmarks(ctx){
- const all=ctx.shapes.filter(s=>s.tag==='building'&&s.roof&&s.w>12&&s.d>12&&s.h>15&&s.y+s.h*.5>25);
- const candidates=all.filter(s=>Math.abs(s.x)<420&&s.z>-600&&s.z<250&&s.y+s.h*.5<420);
- function pick(tx,tz,avoid){
-   const ranked=candidates.filter(s=>!avoid||Math.hypot(s.x-avoid.x,s.z-avoid.z)>120).sort((a,b)=>score(a)-score(b));
-   function score(s){return Math.hypot(s.x-tx,s.z-tz)*.55-(s.y+s.h*.5)*2.1-Math.min(s.w,s.d)*1.8;}
-   for(const s of ranked.slice(0,200)){
-     const top=s.y+s.h*.5,r=Math.min(s.w,s.d)*.25;
-     if(!ctx.shapes.some(q=>q!==s&&q.y+q.h*.5>top+1&&Math.abs(q.x-s.x)<q.w*.5+r&&Math.abs(q.z-s.z)<q.d*.5+r))return s;
-   }
-   return null;
- }
- // Select the highest unobstructed, sufficiently broad existing rooftop in the central skyline.
- const roofPool=all.filter(s=>Math.abs(s.x)<750&&s.z>-1100&&s.z<250&&Math.min(s.w,s.d)>=18&&s.y+s.h*.5<600)
-   .sort((a,b)=>(b.y+b.h*.5)-(a.y+a.h*.5));
- const planet=roofPool.find(s=>{
-   const top=s.y+s.h*.5,rad=Math.min(s.w,s.d)*.34;
-   return !ctx.shapes.some(q=>q!==s&&q.y+q.h*.5>top+1&&Math.abs(q.x-s.x)<q.w*.5+rad&&Math.abs(q.z-s.z)<q.d*.5+rad);
- })||pick(-115,-90,null);
- const selected=[planet];selected.push(pick(170,-240,selected[0]));
- const result=[];
- for(let i=0;i<2;i++){
-   const s=selected[i];if(!s)continue;
-   const y=s.y+s.h*.5,w=Math.min(s.w,s.d)*.74,b=new Batch();
-   b.push(s.x,y,s.z,s.yaw||0);
-   if(i===0){
-     const crown=dailyCrown(b,w);
-     b.pop();b.build(ctx,{name:'DAILY PLANET — Art Deco globe tower',shadow:false});
-     result.push({name:'Daily Planet',x:s.x,y:y+crown.center,z:s.z,top:y+crown.top,roofHeight:y,roofRank:roofPool.indexOf(s)+1,roofCandidates:roofPool.length,globeRadius:crown.radius});
-     continue;
-   }
-   const h=86;
-   b.box(0,1.6,0,w,3.2,w,stone);
-   b.box(0,h*.5+3,0,w*.7,h,w*.7,i?glass:stone);
-   for(let j=0;j<4;j++){
-     b.push(0,0,0,j*Math.PI*.5);
-     for(const a of [-.26,0,.26])b.box(a*w,h*.5+3,w*.36,w*.048,h,.32,i?metal:gold);
-     for(let k=5;k<h;k+=5)b.box(0,k+3,w*.36,w*.67,.32,.38,dark);
-     b.pop();
-   }
-   b.box(0,h+4,0,w*.82,2,w*.82,stone);
-   b.box(0,h+8,0,w*.53,6,w*.53,metal);
-   {
-     // Distinct corporate crown: dark steel, vertical silver fins, signage on all four elevations.
-     const steel={color:0x263e50,kind:'iron'},silver={color:0xa4b8c5,kind:'zinc'},emerald={color:0x266b59,kind:'glass'};
-     b.box(0,h+17,0,w*.96,17,w*.96,steel);
-     b.box(0,h+26,0,w*.86,2,w*.86,silver);
-     b.box(0,h+39,0,w*.65,24,w*.65,glass);
-     b.box(0,h+53,0,w*.48,5,w*.48,steel);
-     for(let j=0;j<4;j++){
-       b.push(0,0,0,j*Math.PI*.5);
-       b.box(0,h+18,0.485*w,w*.93,Math.max(3.2,w*.14),.28,steel);
-       lettering(b,'LUTHOR CORP',w*.83,h+18,.485*w+.22);
-       for(const a of [-.27,-.13,0,.13,.27])b.box(a*w,h+39,w*.33,w*.024,24,.46,silver);
-       b.box(0,h+53,w*.244,w*.38,.7,.25,emerald);
-       b.pop();
-     }
-     b.rod([0,h+55,0],[0,h+82,0],.7,silver,8,.35);
-     b.sphere(0,h+82,0,.85,.85,.85,{color:0xe9f8ff,kind:'light',glow:1.2},8,6);
-   }
-   b.pop();b.build(ctx,{name:i?'LUTHOR CORP — steel corporate tower':'Daily Planet-inspired globe crown',shadow:false});
-   result.push({name:'Luthor Corp',x:s.x,y:y+h+18,z:s.z,top:y+h+82,roofHeight:y});
- }
- return result;
+ const globe=ctx.shapes.find(s=>s.tag==='daily-planet-marker'),host=ctx.shapes.find(s=>s.tag==='daily-planet-host'),luthor=ctx.shapes.find(s=>s.tag==='luthor-marker');
+ if(!globe||!host||!luthor)throw Error('Missing fixed city landmarks');
+ return [
+ {name:'Daily Planet',x:globe.x,y:globe.y,z:globe.z,top:globe.y+globe.h*.5,roofHeight:host.y,globeRadius:globe.w*.5,host:'Downtown 418m Art Deco parcel'},
+ {name:'Luthor Corp',x:luthor.x,y:300,z:luthor.z,top:570,roofHeight:24,width:luthor.w,host:'Downtown 428m parcel rebuilt'}
+ ];
 }

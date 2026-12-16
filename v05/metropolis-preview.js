@@ -19,13 +19,13 @@ $('#reset').onclick=reset;$('#mode').onclick=()=>{inspection=false;mode=(mode+1)
 $('#planet').onclick=()=>{
  const tower=state.landmarks?.find(p=>p.name==='Daily Planet');if(!tower)return;
  const reach=Math.max(90,tower.globeRadius*5.2);
- pos.set(tower.x+reach*.46,Math.min(645,tower.y+reach*.22),tower.z+reach);
+ pos.set(tower.x+reach*.46,Math.min(645,tower.y+reach*.22),tower.z-reach);
  const d=new T.Vector3(tower.x,tower.y-tower.globeRadius*.7,tower.z).sub(pos).normalize();
  yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);velocity=0;mode=0;inspection=true;state.view='Daily Planet';
 };
 $('#luthor').onclick=()=>{
  const tower=state.landmarks?.find(p=>p.name==='Luthor Corp');if(!tower)return;inspection=true;state.view='Luthor Corp';
- pos.set(tower.x+100,tower.y+27,tower.z+145);
+ pos.set(tower.x+270,330,tower.z-480);
  const d=new T.Vector3(tower.x,tower.y,tower.z).sub(pos).normalize();
  yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);velocity=0;mode=0;
 };
@@ -69,7 +69,7 @@ async function boot(){try{
  resize();ctx.camera.position.copy(origin);ctx.camera.lookAt(50,90,-70);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Contexte WebGL perdu');});
  await city(ctx,async n=>{status.textContent='Construction de la ville : '+Math.round(n*100)+' %';await new Promise(r=>setTimeout(r,0));});
- state.landmarks=landmarks(ctx);state.style='Metropolis unified daylight';
+ state.landmarks=landmarks(ctx);state.style='Metropolis unified daylight + monumental landmarks';
  ctx.scene.traverse(o=>{if(o.isMesh)state.meshes++;});state.shapes=ctx.shapes.length;
  addEventListener('resize',resize);last=performance.now();render(last);
  if(state.error)return;state.ready=true;$('#loading').hidden=true;

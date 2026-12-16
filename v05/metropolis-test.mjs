@@ -16,7 +16,7 @@ page.on('requestfailed',r=>networkErrors.push({url:r.url(),error:r.failure()?.er
 try{
  await page.goto('http://127.0.0.1:4173/metropolis-preview.html?visualTest=1',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__flight?.ready||window.__flight?.error,{},{timeout:420000});
- const before=await page.evaluate(()=>window.__flight);assert.equal(before.error,null);assert(before.ready);assert(before.meshes>100);assert(before.shapes>100);assert.equal(before.style,'Metropolis unified daylight');assert.equal(before.landmarks.length,2,'two rooftop landmarks required');assert(before.landmarks.some(p=>p.name==='Luthor Corp'&&p.top>p.y));assert(before.landmarks.some(p=>p.name==='Daily Planet'&&p.roofHeight>25&&p.top>p.roofHeight&&p.globeRadius>=12));assert(before.frames>0);
+ const before=await page.evaluate(()=>window.__flight);assert.equal(before.error,null);assert(before.ready);assert(before.meshes>100);assert(before.shapes>100);assert.equal(before.style,'Metropolis unified daylight + monumental landmarks');assert.equal(before.landmarks.length,2,'two rooftop landmarks required');assert(before.landmarks.some(p=>p.name==='Luthor Corp'&&p.top>=550&&p.width>=50));assert(before.landmarks.some(p=>p.name==='Daily Planet'&&p.roofHeight===418&&p.top>=510&&p.globeRadius>=23));assert(before.frames>0);
  await page.waitForFunction(()=>window.__flight.frames>=2,{},{timeout:120000});
  const png=await page.screenshot({path:'metropolis-results/city-mobile.png',timeout:120000});
  const stats=await sharp(png).extract({left:140,top:65,width:560,height:235}).stats();
@@ -33,6 +33,11 @@ try{
  await page.locator('#planet').tap();await page.waitForFunction(()=>window.__flight.view==='Daily Planet'&&window.__flight.mode===0,{},{timeout:90000});
  const frame=await page.evaluate(()=>window.__flight.frames);await page.waitForFunction(n=>window.__flight.frames>n+1,frame,{timeout:120000});
  await page.screenshot({path:'metropolis-results/daily-planet.png',timeout:120000});
+ await page.locator('#luthor').tap();
+ await page.waitForFunction(()=>window.__flight.view==='Luthor Corp',{},{timeout:90000});
+ const corpFrame=await page.evaluate(()=>window.__flight.frames);
+ await page.waitForFunction(n=>window.__flight.frames>n+1,corpFrame,{timeout:120000});
+ await page.screenshot({path:'metropolis-results/luthor-corp.png',timeout:120000});
  await page.evaluate(()=>window.__inspectRiver());
  const riverFrame=await page.evaluate(()=>window.__flight.frames);
  await page.waitForFunction(n=>window.__flight.frames>n+1,riverFrame,{timeout:120000});

@@ -7,7 +7,7 @@ export function landmarks(ctx){
  const candidates=all.filter(s=>Math.abs(s.x)<420&&s.z>-600&&s.z<250&&s.y+s.h*.5<420);
  function pick(tx,tz,avoid){
    const ranked=candidates.filter(s=>!avoid||Math.hypot(s.x-avoid.x,s.z-avoid.z)>120).sort((a,b)=>score(a)-score(b));
-   function score(s){return Math.hypot(s.x-tx,s.z-tz)+Math.abs(s.y+s.h*.5-155)*.3-Math.min(s.w,s.d)*.5;}
+   function score(s){return Math.hypot(s.x-tx,s.z-tz)*.55-(s.y+s.h*.5)*2.1-Math.min(s.w,s.d)*1.8;}
    for(const s of ranked.slice(0,200)){
      const top=s.y+s.h*.5,r=Math.min(s.w,s.d)*.25;
      if(!ctx.shapes.some(q=>q!==s&&q.y+q.h*.5>top+1&&Math.abs(q.x-s.x)<q.w*.5+r&&Math.abs(q.z-s.z)<q.d*.5+r))return s;
@@ -20,7 +20,7 @@ export function landmarks(ctx){
    const s=selected[i];if(!s)continue;
    const y=s.y+s.h*.5,w=Math.min(s.w,s.d)*.74,b=new Batch();
    b.push(s.x,y,s.z,s.yaw||0);
-   const h=i?50:34;
+   const h=i?86:68;
    b.box(0,1.6,0,w,3.2,w,stone);
    b.box(0,h*.5+3,0,w*.7,h,w*.7,i?glass:stone);
    for(let j=0;j<4;j++){
@@ -32,14 +32,14 @@ export function landmarks(ctx){
    b.box(0,h+4,0,w*.82,2,w*.82,stone);
    b.box(0,h+8,0,w*.53,6,w*.53,metal);
    if(i===0){
-     const r=Math.max(5,w*.38),cy=h+12+r;
+     const r=Math.max(8,w*.46),cy=h+12+r;
      b.sphere(0,cy,0,r,r,r,gold,32,20);
      for(const lat of [-.55,0,.55]){
        const pts=[];for(let k=0;k<=48;k++){const a=k*Math.PI/24;pts.push([Math.cos(a)*r*Math.sqrt(1-lat*lat)*1.015,cy+lat*r,Math.sin(a)*r*Math.sqrt(1-lat*lat)*1.015]);}b.line(pts,.16,dark,5);
      }
      for(let j=0;j<4;j++){const pts=[];for(let k=0;k<=48;k++){const a=k*Math.PI/24;pts.push([Math.cos(a)*r*1.015*Math.cos(j*Math.PI/4),cy+Math.sin(a)*r*1.015,Math.cos(a)*r*1.015*Math.sin(j*Math.PI/4)]);}b.line(pts,.12,dark,5);}
    }else{
-     b.box(0,h+20,0,w*.31,18,w*.31,glass);
+     b.box(0,h+20,0,w*.42,18,w*.42,glass);
      b.rod([0,h+29,0],[0,h+52,0],.85,metal,8);
      b.sphere(0,h+52,0,1,1,1,{color:0xdff4ff,kind:'light',glow:1.2},8,6);
    }

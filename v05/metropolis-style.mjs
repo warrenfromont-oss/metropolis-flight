@@ -81,3 +81,57 @@ await edit('src/render/finish.frag',s=>{
  return s;
 });
 console.log('Metropolis daylight sky, materials, atmospheric depth and comic finish applied.');
+
+await edit('src/render/wash.frag',s=>{
+  // The original painted surface atlas is no longer the dominant color source.
+  s=replace(s,'float strength=mix(.26,.12,glass);',`if(k==0||k==1||k==2||k==3||k==4||k==5||k==6||k==7||k==14){
+    float stoneTone=clamp(gray(base),0.,1.);
+    vec3 neutral=mix(vec3(.24,.27,.29),vec3(.94,.91,.83),pow(stoneTone,.67));
+    base=mix(base,neutral,.76);
+  }
+  if(k==8)base=mix(base,vec3(.16,.33,.49)+gray(base)*vec3(.33,.38,.42),.72);
+  float strength=mix(.065,.025,glass);`);
+  s=replace(s,'float relief = (k==8||k==9||k==11)?.015:(k==5?.10:.25);','float relief = (k==8||k==9||k==11)?.005:(k==5?.035:.065);');
+  s=replace(s,'vec3(.29,.39,.56),vec3(.69,.80,.94)','vec3(.28,.35,.43),vec3(.66,.73,.81)');
+  s=replace(s,'vec3(.046,.019,.042),vec3(.013,.098,.158)','vec3(.027,.032,.039),vec3(.018,.049,.075)');
+  s=replace(s,'vec3(.46,.47,.90),vec3(1.42,.60,.34)','vec3(.42,.60,.77),vec3(.88,.90,.86)');
+  s=replace(s,'vec3(.20,.24,.58),vec3(.05,.07,.21)','vec3(.17,.37,.56),vec3(.05,.09,.16)');
+  s=replace(s,'vec3(.14,.11,.34),vec3(.035,.045,.12)','vec3(.12,.22,.33),vec3(.035,.055,.09)');
+  s=replace(s,'ray.xy+=(w.rg-.5)*.07;','ray.xy+=(w.rg-.5)*.008;');
+  s=replace(s,'vec3(.66,.46,.62)','vec3(.49,.54,.60)');
+  s=replace(s,'vec3(.56,.5,.84)','vec3(.48,.53,.60)');
+  s=replace(s,'vec3(.187,.265,.46)+vec3(.42,.163,.028)*west','vec3(.20,.36,.52)+vec3(.15,.16,.12)*west');
+  return s;
+});
+await edit('src/world/river/water.js',s=>{
+  s=replace(s,'float brush = mix(.26,1.,paint);','float brush = .18;');
+  s=replace(s,'vec3(.199,.243,.446),vec3(.516,.489,.662)','vec3(.045,.19,.31),vec3(.18,.39,.53)');
+  s=replace(s,'vec3(.416,.112,-.068)','vec3(.12,.19,.22)');
+  s=replace(s,'vec3(.37,.25,.031)','vec3(.18,.24,.25)');
+  s=replace(s,'vec3(.46,.42,.18)','vec3(.38,.47,.49)');
+  s=replace(s,'vec3(.81,.69,.48)','vec3(.83,.88,.88)');
+  s=replace(s,'vec3(.121,.071,.014)','vec3(.012,.036,.055)');
+  s=replace(s,'gl_FragColor = vec4(max(c,vec3(.002)),1.);',`// Small continuous wind ripples instead of broad painted strokes.
+  float wave=sin(p.x*.15+p.y*.32+time*1.1)+.46*sin(p.x*.41-p.y*.27-time*.84);
+  float antiAlias=1.-smoothstep(.2,2.1,fwidth(p.y)*.32);
+  c+=vec3(.021,.032,.039)*wave*antiAlias;
+  c=mix(c,vec3(grayWater(c)*.56,grayWater(c)*.98,grayWater(c)*1.27),.22);
+  gl_FragColor = vec4(max(c,vec3(.002)),1.);`);
+  s=replace(s,'float soft(float x) {','float grayWater(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}\nfloat soft(float x) {');
+  return s;
+});
+await edit('src/render/finish.frag',s=>{
+  s=replace(s,'vec3 tint=vec3(1.,.701,.364)*spans.x','vec3 tint=vec3(1.,.94,.83)*spans.x');
+  s=replace(s,'work+=vec3(.014,.003,.021)*corner;','work+=vec3(.002,.003,.004)*corner;');
+  s=replace(s,'vec3(.62,.34,.2)','vec3(.36,.39,.42)');
+  s=replace(s,'vec3(.83,.94,1.12),vec3(1.07,1.05,1.00)','vec3(.94,.99,1.04),vec3(1.03,1.02,1.00)');
+  s=replace(s,'col=max(vec3(0.),(col-.38)*1.13+.40)*gradeColor;',`col=max(vec3(0.),(col-.40)*1.21+.40)*gradeColor;
+  // Remove residual pink and purple from bespoke legacy materials, without
+  // desaturating green parks or neutral blue daylight.
+  float magenta=smoothstep(.015,.16,min(col.r,col.b)-col.g);
+  float orange=smoothstep(.06,.27,col.r-col.b)*smoothstep(.24,.66,gray(col));
+  vec3 coolNeutral=vec3(gray(col))*vec3(.91,.99,1.08);
+  col=mix(col,coolNeutral,.88*magenta+.35*orange*(1.-magenta));`);
+  return s;
+});
+console.log('Heroic daylight pass: neutral masonry, clean glass, blue river, restrained inks.');

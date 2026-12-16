@@ -4088,7 +4088,7 @@ void main(){
   vec3 u1=cross(dy,N),u2=cross(N,dx);
   float det=dot(dx,u1);
   vec3 scratch=(dFdx(height)*u1+dFdy(height)*u2)*sign(det)/max(.000001,abs(det));
-  float relief = (k==8||k==9||k==11)?.015:(k==5?.10:.25);
+  float relief = (k==8||k==9||k==11)?.005:(k==5?.035:.065);
   vec3 n=normalize(N-scratch*relief*(1.-smoothstep(8.,36.,dist)));
   float grip=vSurface.z;
   float glow=vSurface.y;
@@ -4118,7 +4118,13 @@ void main(){
   }
   if(k==4||k==5)base=mix(base,vec3(.72,.80,.88)*(.40+.65*toneValue),.55);
   if(k==8)base=mix(base,vec3(.24,.43,.65)*(.40+.90*toneValue),.68);
-  float strength=mix(.26,.12,glass);
+  if(k==0||k==1||k==2||k==3||k==4||k==5||k==6||k==7||k==14){
+    float stoneTone=clamp(gray(base),0.,1.);
+    vec3 neutral=mix(vec3(.24,.27,.29),vec3(.94,.91,.83),pow(stoneTone,.67));
+    base=mix(base,neutral,.76);
+  }
+  if(k==8)base=mix(base,vec3(.16,.33,.49)+gray(base)*vec3(.33,.38,.42),.72);
+  float strength=mix(.065,.025,glass);
   float silk= k==10 ? .52:0.;
   base*=1.+strength*((w.r-.5)*.88+wash*paint);
   base+=strength*(w.g-.5)*vec3(.135,.016,-.10)*(.38+.62*base);
@@ -4140,11 +4146,11 @@ void main(){
   exposure+=silk*.78*smoothstep(.05,.5,-sunDot);
   float brightness=bright*exposure;
   // Blue skylight, red brick bounce, the reflected blue of the street.
-  vec3 irradiance=mix(vec3(.29,.39,.56),vec3(.69,.80,.94),openSky);
+  vec3 irradiance=mix(vec3(.28,.35,.43),vec3(.66,.73,.81),openSky);
   irradiance=mix(irradiance,vec3(.212,.246,.505)+vec3(.086,.106,.19)*openSky,night);
   irradiance*=mix(vec3(.768,.779,.897),vec3(1.),above);
   float bounced=clamp(-sunDot*.35+.38,0.,1.);
-  vec3 bounce=mix(vec3(.046,.019,.042),vec3(.013,.098,.158),smoothstep(-6.,7.,p.y)*bounced);
+  vec3 bounce=mix(vec3(.027,.032,.039),vec3(.018,.049,.075),smoothstep(-6.,7.,p.y)*bounced);
   vec3 ambient=base*irradiance+bounce*(.48+base*.7);
   ambient+=vec3(.014,.019,.027)*max(0.,n.x)*(.52+.48*above)*(1.-night);
   vec3 sunColor=mix(vec3(1.12,1.06,.92),vec3(1.24,1.15,.96),paint);
@@ -4190,7 +4196,7 @@ void main(){
   vec3 ray=reflect(-eye,vec3(0.,1.,0.));
   float halfSky=clamp(.28+rim*.77,0.,1.);
   float west=pow(max(0.,dot(ray,sun)),5.);
-  vec3 cooled=vec3(.187,.265,.46)+vec3(.42,.163,.028)*west;
+  vec3 cooled=vec3(.20,.36,.52)+vec3(.15,.16,.12)*west;
   cooled=mix(cooled,vec3(.089,.135,.308),night);
   vec3 reflection=cooled*(.25+halfSky)+solar*(.195*gleam+.22*soft+.06*metallic);
   reflection+=vec3(.2,.15,.068)*(dash.b-.5);
@@ -4256,17 +4262,17 @@ void main(){
     // Dark panes mirror the evening: a hot band toward the sun, blue
     // overhead and the stepped shadow of the block across the street.
     vec3 ray=reflect(-eye,N);
-    ray.xy+=(w.rg-.5)*.07;
+    ray.xy+=(w.rg-.5)*.008;
     vec2 az=ray.xz*inversesqrt(dot(ray.xz,ray.xz)+.0001);
     float west=dot(az,normalize(sun.xz))*.5+.5;
     west*=west;
-    vec3 low=mix(mix(vec3(.46,.47,.90),vec3(1.42,.60,.34),west),vec3(.15,.19,.46)+vec3(.34,.10,.05)*west,night);
-    vec3 high=mix(vec3(.20,.24,.58),vec3(.05,.07,.21),night);
+    vec3 low=mix(mix(vec3(.42,.60,.77),vec3(.88,.90,.86),west),vec3(.15,.19,.46)+vec3(.34,.10,.05)*west,night);
+    vec3 high=mix(vec3(.17,.37,.56),vec3(.05,.09,.16),night);
     float steps=floor(atan(ray.x,ray.z)*7.+floor(p.y*.035)*1.7);
     float skyline=-.1+.2*fract(sin(steps*12.9898)*43758.5453);
     vec3 mirror=mix(low,high,smoothstep(.02,.62,ray.y));
     float blocks=1.-smoothstep(skyline-.012,skyline+.012,ray.y);
-    mirror=mix(mirror,mix(vec3(.14,.11,.34),vec3(.035,.045,.12),night)+.3*bounce,blocks*.8);
+    mirror=mix(mirror,mix(vec3(.12,.22,.33),vec3(.035,.055,.09),night)+.3*bounce,blocks*.8);
     // Two broad bars of shine cross the wall and slide as we pass.
     float bars=sin((page.x+.55*page.y)*.21+dot(eye.xz,vec2(N.z,-N.x))*5.+eye.y*3.);
     mirror+=(.5*low+.1)*(.22*smoothstep(.72,.8,bars)+.12*smoothstep(-.96,-.9,-bars)*step(bars,-.9));
@@ -4280,14 +4286,14 @@ void main(){
     // turn of a tank, a pipe or a dome, where the light falls away.
     float r=.5*sqrt(graze)*(1.-smoothstep(.22,.5,mesh.z));
     float ink=tone.x*printed*(1.-smoothstep(r-mesh.z,r+mesh.z,mesh.x))*smoothstep(.01,.08,graze);
-    lit*=mix(vec3(1.),vec3(.66,.46,.62),.6*ink);
+    lit*=mix(vec3(1.),vec3(.49,.54,.60),.6*ink);
   }
   if(tone.y>.001&&mesh.z<.5){
     // Lines across a cast shadow.
     float weight=hatching;
     float r=(.04+.1*weight)*(1.-smoothstep(.2,.5,mesh.z));
     float ink=tone.y*printed*(1.-smoothstep(r-mesh.z,r+mesh.z,mesh.y))*smoothstep(.02,.2,weight);
-    lit*=mix(vec3(1.),vec3(.56,.5,.84),.3*ink);
+    lit*=mix(vec3(1.),vec3(.48,.53,.60),.3*ink);
   }
   if(tone.x>.001&&mesh.z<.5&&poolRim>.01){
     // A pool of lamplight breaks into dots at its rim.

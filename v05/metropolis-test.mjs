@@ -5,12 +5,14 @@ import {resolve,extname,sep} from 'node:path';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
 const root=resolve('metropolis-dist'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.txt':'text/plain'};
-const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!p.startsWith(root+sep))throw Error('outside');res.setHeader('content-type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end('Not found');}});
+const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!p.startsWith(root+sep))throw Error('outside');res.setHeader('content-type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{console.error('HTTP 404:',req.url);res.statusCode=404;res.end('Not found');}});
 await new Promise(r=>server.listen(4173,'127.0.0.1',r));
 await mkdir('metropolis-results',{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
-const errors=[];const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
-page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+const errors=[], networkErrors=[];const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text()+' @ '+(m.location().url||'unknown'));});
+page.on('response',r=>{if(r.status()>=400)networkErrors.push({status:r.status(),url:r.url()});});
+page.on('requestfailed',r=>networkErrors.push({url:r.url(),error:r.failure()?.errorText}));
 try{
  await page.goto('http://127.0.0.1:4173/metropolis-preview.html',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__flight?.ready||window.__flight?.error,{},{timeout:420000});
@@ -28,6 +30,6 @@ try{
  await page.waitForFunction(v=>window.__flight.yaw<v-.015,right,{timeout:90000});await page.mouse.up();
  await page.locator('#mode').tap();await page.waitForFunction(()=>window.__flight.mode===1,{},{timeout:90000});
  const after=await page.evaluate(()=>window.__flight);assert.equal(after.error,null);assert(after.drawCalls>0);
- assert.deepEqual(errors,[]);await writeFile('metropolis-results/report.json',JSON.stringify({before,after,errors,pixelVariation:stats.channels.slice(0,3).map(c=>c.stdev),browser:'Chromium software WebGL, mobile viewport'},null,2));
-}catch(e){await page.screenshot({path:'metropolis-results/failure.png',timeout:30000}).catch(()=>{});await writeFile('metropolis-results/report.json',JSON.stringify({error:String(e),errors,state:await page.evaluate(()=>window.__flight).catch(()=>null)},null,2));throw e;}
+ console.log('Network errors:',JSON.stringify(networkErrors));assert.deepEqual(networkErrors,[]);assert.deepEqual(errors,[]);await writeFile('metropolis-results/report.json',JSON.stringify({before,after,errors,networkErrors,pixelVariation:stats.channels.slice(0,3).map(c=>c.stdev),browser:'Chromium software WebGL, mobile viewport'},null,2));
+}catch(e){console.error('Network diagnostics:',JSON.stringify(networkErrors));await page.screenshot({path:'metropolis-results/failure.png',timeout:30000}).catch(()=>{});await writeFile('metropolis-results/report.json',JSON.stringify({error:String(e),errors,networkErrors,state:await page.evaluate(()=>window.__flight).catch(()=>null)},null,2));throw e;}
 finally{await browser.close();server.close();}

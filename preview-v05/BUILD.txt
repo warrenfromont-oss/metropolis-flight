@@ -1,0 +1,4 @@
+Metropolis Flight V0.5 — daylight art preview
+Validated source: fe71332974279b523d642bc5774485aba045c724
+Visual test run: 49783535313 (success)
+This is a camera-only visual alpha, separate from the existing V0.4.

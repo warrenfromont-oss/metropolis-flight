@@ -1,3 +1,3 @@
-Metropolis Flight V0.5 — Daily Planet and Luthor Corp
-Validated source: c8190c71139ac07eeefd2c6a0a33f72c4ccdc653
-Visual test run: 49787454367 (success)
+Metropolis Flight V0.5 — monumental landmarks and unified daylight
+Validated source: e344110cdce9aadccd6d9f3c34be0eab5dd3be44
+Visual test run: 49797809195 (success)

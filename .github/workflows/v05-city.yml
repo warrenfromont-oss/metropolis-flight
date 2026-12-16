@@ -1,0 +1,54 @@
+name: V0.5 - Original city visual test
+on:
+  push:
+    branches: [v05-world-engine]
+    paths: ['v05/**', '.github/workflows/v05-city.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: earthtojake/swingverse
+          ref: 92c5f570ad0cc137985184ac1c79409610d93047
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install original dependencies
+        working-directory: reference
+        run: npm ci --no-audit --no-fund
+      - name: Build original city with independent flight entry
+        working-directory: reference
+        run: |
+          cp ../v05/metropolis-preview.html ../v05/metropolis-preview.js ../v05/metropolis-vite.config.js ../v05/metropolis-test.mjs .
+          npx --no-install vite build --config metropolis-vite.config.js
+          cp LICENSE metropolis-dist/LICENSE-swingverse.txt
+      - name: Chromium visual and joystick tests
+        working-directory: reference
+        run: |
+          if command -v google-chrome >/dev/null; then
+            export CHROME_BIN="$(command -v google-chrome)"
+          else
+            npx playwright-core install --with-deps chromium
+          fi
+          node metropolis-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v05-visual-results
+          path: reference/metropolis-results/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: v05-static-preview
+          path: reference/metropolis-dist/

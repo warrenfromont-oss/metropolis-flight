@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><title>Metropolis Flight — V0.5 Alpha</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b30;color:#fff;font:14px system-ui,sans-serif;touch-action:none}canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;padding:16px;gap:12px}
+.panel{padding:10px 14px;background:#101c30cc;border:1px solid #9db4c066;border-radius:9px;max-width:48%}.small{font-size:10px;letter-spacing:1.6px;color:#c6d9eb}.value{font-size:20px;font-weight:700}
+#loading{position:absolute;inset:0;background:#111b2be8;display:grid;place-items:center;text-align:center;padding:24px}#loading[hidden]{display:none}
+#stick{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:24px;width:116px;height:116px;border:1px solid #d5e7ff99;background:#24395555;border-radius:50%;touch-action:none}#knob{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#c9e6f3a8;border:1px solid white;pointer-events:none}
+#actions{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));right:24px;display:flex;gap:10px}button{background:#102844bd;border:1px solid #c8dff8aa;color:white;min-width:76px;padding:13px;border-radius:22px;font:600 12px system-ui;touch-action:manipulation}
+#credits{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:9px;color:#fff9;pointer-events:none;text-align:center}#credits a{color:inherit;pointer-events:auto}
+</style></head><body>
+<canvas id="view"></canvas><div id="hud"><div class="panel"><div class="small">METROPOLIS FLIGHT · V0.5 ALPHA</div><div>Étude urbaine · Sunset City</div></div><div class="panel"><div class="small">VOL LIBRE</div><div class="value" id="speed">CROISIÈRE</div><div id="alt">Altitude —</div></div></div>
+<div id="stick" aria-label="Joystick analogique de vol"><div id="knob"></div></div><div id="actions"><button id="mode">VITESSE</button><button id="reset">RETOUR</button></div><div id="credits">Moteur urbain : Swingverse · Thompson Labs LLC · <a href="./LICENSE-swingverse.txt">MIT</a></div>
+<div id="loading"><div><h1>WORLD ENGINE</h1><p id="status">Initialisation du moteur de Swingverse…</p></div></div><script type="module" src="./metropolis-preview.js"></script></body></html>

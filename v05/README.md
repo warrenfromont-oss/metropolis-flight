@@ -1,0 +1,5 @@
+# V0.5 — World Engine / alpha visuelle
+
+Reference: https://github.com/earthtojake/swingverse/tree/92c5f570ad0cc137985184ac1c79409610d93047
+The CI checks out the pinned MIT-licensed source and builds a standalone Vite entry using its actual city(), makeStage(), original paintings and shader pipeline. It avoids the character pack, race and Cloudflare services. Sunset City is the original procedural map, not a finished Metropolis map. No third-party human model is redistributed. Flight is camera-only, speed labels are scaled test modes, no collisions, solar system or cape yet. Existing V0.4 on main is untouched. Original MIT license is copied into every build.
+Tests use Chromium with software WebGL and a landscape mobile viewport. They are not real-phone performance tests.
